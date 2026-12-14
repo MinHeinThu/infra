@@ -184,6 +184,21 @@
       color: var(--syn-err);
     }
 
+    .klink {
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--syn-var);
+      background: rgba(0, 122, 204, 0.20);
+      border: none;
+      padding: 1px 7px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .klink:hover { background: var(--vs-blue); color: #ffffff; }
+    .klink.ok { color: var(--syn-ok); background: rgba(137, 209, 133, 0.16); }
+    .klink.warn { color: var(--syn-fn); background: rgba(204, 167, 0, 0.20); }
+
     .vbtn:disabled {
       opacity: 0.4;
       cursor: not-allowed;
@@ -404,8 +419,8 @@
   <header class="vs-topbar">
     <nav class="vs-rail" id="rail"></nav>
     <div class="vs-actions">
-      <button class="vbtn" id="btnCurr">[C] Curriculum</button>
-      <button class="vbtn" id="btnTheme">[T] Dark</button>
+      <button class="vbtn" id="btnCurr">Curriculum</button>
+      <button class="vbtn" id="btnTheme">Dark</button>
       <button class="vbtn" id="btnReset">↺ Reset</button>
     </div>
   </header>
@@ -468,7 +483,7 @@
             ],
             labCmd: 'mkdir -p ~/lab1/logs && touch ~/lab1/logs/app.log && ls -la ~/lab1/logs',
             evCmd: 'ls -1 ~/lab1/logs/app.log',
-            evRegex: /app\.log/,
+            evRegex: /^(?:\/home\/[^\/\s]+\/|~\/)?lab1\/logs\/app\.log$/m,
             evFail: 'ls: cannot access /home/learner/lab1/logs/app.log: No such file or directory',
             evPass: '/home/learner/lab1/logs/app.log',
             quiz: {
@@ -1021,12 +1036,12 @@ $ ssh linux-lab &amp;&amp; whoami</span>
 [2/5] Local SQLite DB (27 normalized tables · FK ON) .............. <span class="flag flag-g">OK</span> <span class="dm">(30 topics · ≥2 quizzes/pt)</span>
 [3/5] Secret redaction wrapper (IP, password, token, hostname) .... <span class="flag flag-g">OK</span>
 [4/5] LLM Adapter (${S.aiProvider}/${S.aiModel}) ping &amp; JSON check ....... <span class="flag flag-g">OK</span> <span class="dm">(310 ms)</span>
-[5/5] Learner SSH confirmation (${S.labOS} ${S.labMethod.toUpperCase()}) .................. ${S.sshConfirmed ? '<span class="flag flag-g">CONFIRMED</span>' : '<span class="flag flag-y">AWAITING [y]</span>'}`
+[5/5] Learner SSH confirmation (${S.labOS} ${S.labMethod.toUpperCase()}) .................. ${S.sshConfirmed ? '<span class="flag flag-g">CONFIRMED</span>' : '<button class="klink warn" onclick="S.preflightDone=true;S.sshConfirmed=true;render()">[y] Confirm SSH Ready</button>'}`
         : `Preflight verifies system readiness before planning or starting a session:
   • Rulebook &amp; settings hash · 27-table SQLite DB · Secret redaction self-test
   • LLM provider (${S.aiProvider}) reachability &amp; env-var key · Learner SSH confirmation
 
-<span class="mu">Press [1] to run preflight checks.</span>`;
+<button class="klink ok" onclick="S.preflightDone=true;render()">[1] Run Preflight Checks</button>`;
 
       return `<div class="vs-term">
         <div class="vs-term-head">
@@ -1144,7 +1159,7 @@ ${calc}
 │ Planner Rule  : ${cfg.rule}
 │ LLM Provider  : <span class="ok">${S.aiProvider}/${S.aiModel} (ready)</span> · Lab: ${S.labOS} (${S.labMethod.toUpperCase()})${S.labMethod==='docker'?'\n│ <span class="fn">Docker Note   :</span> Easy CLI mode — LVM/fstab/boot (T09) requires a Full VM.':''}
 ├──────────────────────────────────────────────────────────────────────────────────┤
-│ <span class="vr">[1]</span> Start Session   <span class="vr">[2]</span> Edit Plan   <span class="vr">[c]</span> View Curriculum   <span class="vr">[q]</span> Quit               │
+│ <button class="klink ok" onclick="startSession(S.modeScenario)">[1] Start Session</button>  <button class="klink" onclick="S.step=3;render()">[2] Edit Plan</button>  <button class="klink warn" onclick="toggleCurr()">Curriculum</button>  <button class="klink" onclick="S.step=10;render()">[q] Quit</button>
 └──────────────────────────────────────────────────────────────────────────────────┘</div>
         <div class="vs-prompt">
           <span class="prompt-caret">Planner Scenario &gt;</span>
@@ -1156,7 +1171,7 @@ ${calc}
         <div class="vs-footer-row">
           <div style="display:flex;gap:6px;">
             <button class="vbtn" onclick="S.step=3;render()">← Study Plan</button>
-            <button class="vbtn warn" onclick="toggleCurr()">[C] Curriculum</button>
+            <button class="vbtn warn" onclick="toggleCurr()">Curriculum</button>
           </div>
           <button class="vbtn primary" onclick="startSession(S.modeScenario)">[1] Start Session Engine →</button>
         </div>
@@ -1402,7 +1417,7 @@ ${stepData.internals}
 <span class="fn b">2. HOW ENGINEERS USE THIS TOOL (Production &amp; Pitfalls):</span>
 ${stepData.engineering}
 
-<span class="mu">3. CONCRETE EXAMPLE:</span><span class="cmd-block">${stepData.example}</span><span class="tp">Ready to verify this kernel/OS behaviour yourself? Click [1] Start Hands-On Practice →</span>`;
+<span class="mu">3. CONCRETE EXAMPLE:</span><span class="cmd-block">${stepData.example}</span><span class="tp">Ready to verify this kernel/OS behaviour yourself? </span><button class="klink ok" onclick="S.subPhase='practice';S.activeMins+=4;render()">[1] Start Hands-On Practice →</button>`;
       } else {
         mainContent = `<span class="tp b">PART B · HANDS-ON ENGINEERING PRACTICE (Point ${S.checkIdx + 1}/${pts.length})</span>\n${stepData.practice}\n<span class="cmd-block">$ ${stepData.cmd}</span><span class="mu">Run in your SSH terminal (left) and inspect the real OS output. Stuck? Click [?] Error Help (L1–3).</span>`;
       }
@@ -1481,20 +1496,29 @@ ${mainContent}${helpTxt}</div>
       const host = S.labOS.includes('Rocky') ? 'rocky9' : 'ubuntu24';
       let verdict = `<span class="mu">Run evidence command in SSH terminal and paste command + output:</span>\n  <span class="vr">${t.evCmd}</span>`;
 
-      if (S.evState === 'fail') {
+      if (S.evChecking) {
+        verdict = `<span class="flag flag-y">SIMULATED LOADING...</span>
+──────────────────────────────────────────
+<span class="ok">✓</span> Checking input completeness &amp; secret redaction (NFR-2)...
+<span class="fn">…</span> Running deterministic regex matcher against <span class="vr">${t.evCmd}</span> (simulated, no live VM/backend)...`;
+      } else if (S.evState === 'empty') {
+        verdict = `──────────────────────────────────────────
+Verdict: <span class="flag flag-r">VALIDATION ERROR (EMPTY INPUT)</span>
+<span class="fn">Error:</span> Nothing was pasted. Run <span class="vr">${t.evCmd}</span> on the Left VM Terminal and paste its output below before clicking Verify.`;
+      } else if (S.evState === 'fail') {
         verdict = `Pasted (redacted):\n<span class="dm">${redact(S.evPaste)}</span>
 ──────────────────────────────────────────
-Verdict: <span class="flag flag-r">NOT ACCEPTED (rules)</span>
-<span class="fn">Hint:</span> Output did not match developer-defined regex pattern.
+Verdict: <span class="flag flag-r">SIMULATED: NOT ACCEPTED (rules)</span>
+<span class="fn">Error / Hint:</span> Output failed validation — it contains an error or does not match the expected output for <span class="vr">${t.evCmd}</span>.
 <span class="ct b">Teach-Back (after_failure):</span> ${S.tbDone ? '<span class="ok">✓ Saved — fix in SSH &amp; re-paste!</span>' : 'Explain what went wrong before retrying.'}`;
       } else if (S.evState === 'pass') {
         const needHelpTb = S.assisted && !S.tbDone;
         verdict = `Pasted (redacted):\n<span class="dm">${redact(S.evPaste)}</span>
 ──────────────────────────────────────────
-Verdict: <span class="flag flag-g">ACCEPTED (judged_by: rules)</span>
+Verdict: <span class="flag flag-g">SIMULATED: ACCEPTED (judged_by: rules)</span>
 ${needHelpTb
   ? `<span class="ct b">Teach-Back (after_help):</span> Level 3 help was used. Explain how the fix worked.`
-  : `<span class="ok b">✓ Gate 1 Passed!</span>\n  • <span class="wh b">${t.id}</span> marked <span class="tp b">Covered</span> (not yet Mastered)\n  • Recall Stage 1 scheduled at <span class="wh b">+1 day</span>`}`;
+  : `<span class="ok b">✓ Gate 1 Passed (Simulated)!</span>\n  • <span class="wh b">${t.id}</span> marked <span class="tp b">Covered</span> (not yet Mastered)\n  • Recall Stage 1 scheduled at <span class="wh b">+1 day</span>`}`;
       }
 
       const canMarkCovered = S.evState === 'pass' && (!S.assisted || S.tbDone);
@@ -1518,27 +1542,38 @@ ${needHelpTb
           (nextUnlocked ? `\n  • Next unlocked topic: <span class="wh b">${nextUnlocked.id} · ${nextUnlocked.title}</span>` : '');
       }
 
+      const vmKind = S.evVmOut || 'pass';
+      const vmOut = vmKind === 'fail'
+        ? `<span class="er">${t.evFail}</span>`
+        : t.evPass;
+
       return `<div class="vs-split">
         <div class="vs-term">
           <div class="vs-term-head">
-            <span class="vs-tab-active">VM Terminal (SSH Evidence Output)</span>
+            <span class="vs-tab-active">VM Terminal (SSH Evidence Output · Pre-Run)</span>
             <span class="ok">${S.learner}@${host}</span>
           </div>
           <div class="vs-term-body"><span class="ok">[${S.learner}@${host} ~]$</span> ${t.evCmd}
-${S.evState === 'pass' ? t.evPass : (S.evState === 'fail' ? `<span class="er">${t.evFail}</span>` : '<span class="mu">(run &amp; copy output)</span>')}
+${vmOut}
 <span class="ok">[${S.learner}@${host} ~]$</span> <span class="vr">█</span></div>
+          <div class="vs-prompt">
+            <span class="prompt-caret">VM &gt;</span>
+            <button class="vbtn ${vmKind==='pass'?'primary':''}" onclick="runEvOnVm('pass')">Run Cmd (Valid)</button>
+            <button class="vbtn danger" onclick="runEvOnVm('fail')">Run Cmd (Wrong/Error)</button>
+            <button class="vbtn" onclick="copyEvToPaste()">Copy → Paste Right</button>
+          </div>
         </div>
 
         <div class="vs-term">
           <div class="vs-term-head">
             <span class="vs-tab-active">9/10 Gate 1: Evidence Checker (Screen 4)</span>
-            <span class="${S.evState==='pass'?'ok':(S.evState==='fail'?'er':'vr')}">REGEX FIRST</span>
+            <span class="${S.evState==='pass'?'ok':((S.evState==='fail'||S.evState==='empty')?'er':'vr')}">REGEX FIRST · SIMULATED</span>
           </div>
           <div class="vs-term-body">${verdict}</div>
           <div class="vs-prompt">
             <span class="prompt-caret">Paste &gt;</span>
-            <input id="evIn" class="vs-input" placeholder="Paste VM evidence output..." onkeydown="if(event.key==='Enter')evalEv(this.value)" />
-            <button class="vbtn primary" onclick="evalEv(document.getElementById('evIn').value)">Verify</button>
+            <input id="evIn" class="vs-input" value="${(S.evPaste || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/\n/g,' ')}" placeholder="Paste VM evidence output..." oninput="S.evPaste=this.value" onkeydown="if(event.key==='Enter')evalEv(this.value)" />
+            <button class="vbtn primary" ${S.evChecking?'disabled':''} onclick="evalEv(document.getElementById('evIn').value)">${S.evChecking?'Checking...':'Verify'}</button>
           </div>
           <div class="vs-prompt">
             <span class="mu">Sample paste:</span>
@@ -1577,23 +1612,57 @@ ${S.evState === 'pass' ? t.evPass : (S.evState === 'fail' ? `<span class="er">${
       render();
     }
 
+    function runEvOnVm(kind) {
+      S.evVmOut = kind;
+      render();
+    }
+
+    function copyEvToPaste() {
+      const t = getTopic(S.activeTopicId);
+      const val = S.evVmOut === 'fail' ? t.evFail : t.evPass;
+      if (!S.evVmOut) S.evVmOut = 'pass';
+      S.evPaste = val;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      }
+      render();
+      const inp = document.getElementById('evIn');
+      if (inp) inp.focus();
+    }
+
     function evalEvSample(kind) {
       const t = getTopic(S.activeTopicId);
+      S.evVmOut = kind;
       evalEv(kind === 'pass' ? t.evPass : t.evFail);
     }
 
     function evalEv(txt) {
       const t = getTopic(S.activeTopicId);
-      S.evPaste = txt || '';
+      const trimmed = (txt || '').trim();
+      S.evPaste = trimmed;
       S.tbDone = false;
-      S.activeMins += 10;
-      if (t.evRegex.test(S.evPaste)) {
-        S.evState = 'pass';
-        if (!S.assisted) t.status = 'covered';
-      } else {
-        S.evState = 'fail';
+      if (!trimmed) {
+        S.evChecking = false;
+        S.evState = 'empty';
+        render();
+        return;
       }
+      S.evChecking = true;
       render();
+      setTimeout(() => {
+        S.evChecking = false;
+        S.activeMins += 10;
+        const hasKnownError = /no such file or directory|cannot access|permission denied|not installed|bad configuration|wrong fs type|not found/i.test(trimmed);
+        if (!hasKnownError && t.evRegex.test(trimmed)) {
+          S.evState = 'pass';
+          S.evVmOut = 'pass';
+          if (!S.assisted) t.status = 'covered';
+        } else {
+          S.evState = 'fail';
+          S.evVmOut = 'fail';
+        }
+        render();
+      }, 420);
     }
 
     // =========================================================================
@@ -1633,7 +1702,7 @@ ${S.evState === 'pass' ? t.evPass : (S.evState === 'fail' ? `<span class="er">${
 │ Next Unlocked  : <span class="wh b">${nxt.id} · ${nxt.title}</span>
 │ Lab &amp; AI       : ${S.labOS} (${S.labMethod.toUpperCase()}) · ${S.aiProvider}/${S.aiModel}
 ├──────────────────────────────────────────────────────────────────────────────────┤
-│ ${S.exported ? `<span class="ok">✓ Exported JSONL audit report → mentor_${S.learner}_records.jsonl</span>` : 'Press [e] Export JSONL to generate progress &amp; grade records for instructor review.'}
+│ ${S.exported ? `<span class="ok">✓ Exported JSONL audit report → mentor_${S.learner}_records.jsonl</span>` : '<button class="klink warn" onclick="S.endView=\'progress\';S.exported=true;render()">[e] Export JSONL</button> to generate progress &amp; grade records for instructor review.'}
 └──────────────────────────────────────────────────────────────────────────────────┘`;
       }
 
@@ -1651,7 +1720,7 @@ ${S.evState === 'pass' ? t.evPass : (S.evState === 'fail' ? `<span class="er">${
           <button class="vbtn warn" onclick="S.endView='progress';S.exported=true;render()">[e] Export JSONL</button>
         </div>
         <div class="vs-footer-row">
-          <button class="vbtn" onclick="toggleCurr()">[C] Updated Curriculum</button>
+          <button class="vbtn" onclick="toggleCurr()">Updated Curriculum</button>
           <div style="display:flex;gap:6px;">
             <button class="vbtn" onclick="S.step=4;render()">Next Study Day →</button>
             <button class="vbtn primary" onclick="resetAll()">↺ Restart Flow</button>
@@ -1727,7 +1796,7 @@ ${S.evState === 'pass' ? t.evPass : (S.evState === 'fail' ? `<span class="er">${
 
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
-      document.getElementById('btnTheme').textContent = theme === 'dark' ? '[T] Dark' : '[T] Light';
+      document.getElementById('btnTheme').textContent = theme === 'dark' ? 'Dark' : 'Light';
       try { localStorage.setItem('devops_mentor_theme', theme); } catch (_) {}
     }
 
@@ -1741,10 +1810,9 @@ ${S.evState === 'pass' ? t.evPass : (S.evState === 'fail' ? `<span class="er">${
     document.getElementById('btnReset').addEventListener('click', resetAll);
 
     document.addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
       if (e.key === 'Escape' && S.showCurr) toggleCurr();
-      else if (e.key.toLowerCase() === 'c') toggleCurr();
-      else if (e.key.toLowerCase() === 't') toggleTheme();
     });
 
     try {
