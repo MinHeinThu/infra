@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevOps Mentor Agent — TUI (VS Dark+ / Light+)</title>
+  <style>
+    /* =========================================================================
+       VISUAL STUDIO CODE DARK+ & LIGHT+ TUI THEMES (BORDERLESS)
+    ========================================================================= */
+    :root, [data-theme="dark"] {
+      --vs-frame:    #181818;
+      --vs-bg:       #1e1e1e;
+      --vs-panel:    #252526;
+      --vs-elev:     #2d2d30;
+      --vs-hover:    #37373d;
+      --vs-blue:     #007acc;
+      --vs-blue-hi:  #1f8ad2;
+      --vs-text:     #d4d4d4;
+      --vs-bright:   #ffffff;
+      --vs-muted:    #969696;
+      --vs-dim:      #6e6e6e;
+
+      /* VS Dark+ Semantic Syntax Tokens */
+      --syn-kw:      #569cd6; /* keyword blue */
+      --syn-var:     #9cdcfe; /* light blue identifier */
+      --syn-type:    #4ec9b0; /* teal type / ok */
+      --syn-fn:      #dcdcaa; /* function yellow */
+      --syn-str:     #ce9178; /* string orange */
+      --syn-ctrl:    #c586c0; /* control purple */
+      --syn-ok:      #89d185; /* terminal green */
+      --syn-warn:    #cca700; /* terminal yellow */
+      --syn-err:     #f48771; /* terminal coral-red */
+      --syn-red:     #f14c4c; /* hard red */
+
+      --font: 'Cascadia Code', 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    [data-theme="light"] {
+      --vs-frame:    #f3f3f3;
+      --vs-bg:       #ffffff;
+      --vs-panel:    #ececec;
+      --vs-elev:     #e2e2e2;
+      --vs-hover:    #d4d4d4;
+      --vs-blue:     #007acc;
+      --vs-blue-hi:  #005fa3;
+      --vs-text:     #1e1e1e;
+      --vs-bright:   #000000;
+      --vs-muted:    #5a5a5a;
+      --vs-dim:      #767676;
+
+      /* VS Light+ Semantic Syntax Tokens */
+      --syn-kw:      #0000ff; /* keyword blue */
+      --syn-var:     #001080; /* navy identifier */
+      --syn-type:    #267f99; /* teal type */
+      --syn-fn:      #795e26; /* function ochre */
+      --syn-str:     #a31515; /* string rust */
+      --syn-ctrl:    #af00db; /* control purple */
+      --syn-ok:      #008000; /* terminal green */
+      --syn-warn:    #946b00; /* terminal amber */
+      --syn-err:     #cd3131; /* terminal red */
+      --syn-red:     #cd3131; /* hard red */
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--vs-bg);
+      color: var(--vs-text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.65;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* TOP VS CODE TAB / LOGICAL FLOW RAIL */
+    .vs-topbar {
+      flex-shrink: 0;
+      z-index: 40;
+      background: var(--vs-panel);
+      border: none;
+      padding: 8px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .vs-rail {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .rail-btn {
+      font-family: var(--font);
+      font-size: 13px;
+      background: transparent;
+      color: var(--vs-muted);
+      border: none;
+      padding: 5px 9px;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .rail-btn:hover {
+      background: var(--vs-elev);
+      color: var(--vs-text);
+    }
+
+    .rail-btn.done {
+      color: var(--syn-type);
+    }
+
+    .rail-btn.active {
+      background: var(--vs-bg);
+      color: var(--vs-bright);
+      border: none;
+      font-weight: 700;
+    }
+
+    .rail-sep {
+      color: var(--vs-dim);
+      font-size: 11px;
+      user-select: none;
+    }
+
+    .vs-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* VS CODE BUTTONS (BORDERLESS) */
+    .vbtn {
+      font-family: var(--font);
+      font-size: 13px;
+      color: var(--vs-text);
+      background: var(--vs-elev);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .vbtn:hover {
+      background: var(--vs-hover);
+      color: var(--vs-bright);
+    }
+
+    .vbtn.active {
+      background: rgba(0, 122, 204, 0.28);
+      color: var(--syn-var);
+      font-weight: 700;
+    }
+
+    .vbtn.primary {
+      background: var(--vs-blue);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .vbtn.primary:hover {
+      background: var(--vs-blue-hi);
+    }
+
+    .vbtn.warn {
+      background: rgba(204, 167, 0, 0.16);
+      color: var(--syn-fn);
+    }
+
+    .vbtn.danger {
+      background: rgba(241, 76, 76, 0.16);
+      color: var(--syn-err);
+    }
+
+    .vbtn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* FULL-SCREEN TERMINAL WORKSPACE */
+    .vs-main {
+      flex: 1;
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* FULL-HEIGHT TERMINAL PANE */
+    .vs-term {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--vs-bg);
+      border: none;
+      border-radius: 0;
+      overflow: hidden;
+    }
+
+    .vs-term-head {
+      flex-shrink: 0;
+      background: var(--vs-frame);
+      border: none;
+      padding: 9px 22px;
+      font-size: 13px;
+      color: var(--vs-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .vs-tab-active {
+      color: var(--vs-bright);
+      font-weight: 700;
+    }
+
+    .vs-term-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: auto;
+      padding: 24px 32px;
+      white-space: pre-wrap;
+      font-size: 15.5px;
+      line-height: 1.72;
+    }
+
+    .vs-prompt {
+      flex-shrink: 0;
+      background: var(--vs-panel);
+      border: none;
+      padding: 11px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vs-footer-row {
+      flex-shrink: 0;
+      background: var(--vs-elev);
+      border: none;
+      padding: 11px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .prompt-caret {
+      color: var(--syn-type);
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+
+    .vs-input {
+      font-family: var(--font);
+      font-size: 14px;
+      background: var(--vs-bg);
+      color: var(--vs-bright);
+      border: none;
+      border-radius: 2px;
+      padding: 6px 11px;
+      outline: none;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .vs-input:focus {
+      background: var(--vs-frame);
+    }
+
+    .vs-input-sm {
+      font-family: var(--font);
+      font-size: 13.5px;
+      background: var(--vs-bg);
+      color: var(--vs-bright);
+      border: none;
+      border-radius: 2px;
+      padding: 5px 9px;
+      width: 84px;
+      outline: none;
+    }
+
+    .vs-input-sm:focus { background: var(--vs-frame); }
+
+    /* SPLIT TWO-TERMINAL VIEW (FULL-HEIGHT SSH Left + Agent Right) */
+    .vs-split {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 2px;
+      background: var(--vs-frame);
+      overflow: hidden;
+    }
+
+    .vs-split > .vs-term:first-child {
+      border: none;
+    }
+
+    .vs-split .vs-term-body {
+      padding: 20px 24px;
+      font-size: 14.5px;
+      line-height: 1.68;
+    }
+
+    /* CODE BLOCK INSIDE TERMINAL */
+    .cmd-block {
+      display: block;
+      background: var(--vs-frame);
+      border: none;
+      padding: 10px 15px;
+      margin: 6px 0 10px;
+      color: var(--syn-var);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* SYNTAX COLOR CLASSES */
+    .kw   { color: var(--syn-kw); }
+    .vr   { color: var(--syn-var); }
+    .tp   { color: var(--syn-type); }
+    .fn   { color: var(--syn-fn); }
+    .st   { color: var(--syn-str); }
+    .ct   { color: var(--syn-ctrl); }
+    .ok   { color: var(--syn-ok); }
+    .wn   { color: var(--syn-warn); }
+    .er   { color: var(--syn-red); }
+    .co   { color: var(--syn-err); }
+    .mu   { color: var(--vs-muted); }
+    .dm   { color: var(--vs-dim); }
+    .wh   { color: var(--vs-bright); }
+    .b    { font-weight: 700; }
+
+    .flag {
+      display: inline-block;
+      padding: 0 7px;
+      border-radius: 2px;
+      font-weight: 700;
+      font-size: 12.5px;
+      border: none;
+    }
+    .flag-g { color: var(--syn-ok);   background: rgba(137, 209, 133, 0.14); }
+    .flag-y { color: var(--syn-fn);   background: rgba(204, 167, 0, 0.18); }
+    .flag-r { color: var(--syn-red);  background: rgba(241, 76, 76, 0.16); }
+    .flag-b { color: var(--syn-var);  background: rgba(0, 122, 204, 0.22); }
+
+    /* CLASSIC VS CODE BLUE BOTTOM STATUS BAR */
+    .vs-statusbar {
+      flex-shrink: 0;
+      height: 28px;
+      background: var(--vs-blue);
+      color: #ffffff;
+      font-size: 12.5px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .vs-statusbar.mode-catchup { background: #9a5b00; }
+    .vs-statusbar.mode-recovery { background: #a1260d; }
+
+    .sb-group {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    @media (max-width: 880px) {
+      .vs-split { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .vs-split > .vs-term:first-child { border: none; }
+      .vs-term-body { font-size: 13.5px; padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP LOGICAL FLOW RAIL (EXACT 10-STEP SRS ORDER) -->
+  <header class="vs-topbar">
+    <nav class="vs-rail" id="rail"></nav>
+    <div class="vs-actions">
+      <button class="vbtn" id="btnCurr">[C] Curriculum</button>
+      <button class="vbtn" id="btnTheme">[T] Dark</button>
+      <button class="vbtn" id="btnReset">↺ Reset</button>
+    </div>
+  </header>
+
+  <!-- ACTIVE TERMINAL VIEWPORT -->
+  <main class="vs-main" id="app"></main>
+
+  <!-- CLASSIC VS CODE STATUS BAR -->
+  <footer class="vs-statusbar" id="statusBar"></footer>
+
+  <script>
+    // =========================================================================
+    // CURRICULUM & SRS LOGICAL FLOW ENGINE (MATCHING SRS_DevOps_Mentor_Agent.pdf)
+    // =========================================================================
+    const CURRICULUM = [
+      {
+        phase: 'Module 1 · Linux Basics & Navigation',
+        topics: [
+          {
+            id: 'T01', title: 'Files and Directories', hrs: 1.5, prereqs: [], status: 'new', recalls: 0,
+            points: [
+              'Inspect working directory and hidden files (pwd, ls -la)',
+              'Navigate absolute vs relative paths',
+              'Create, copy, move and safely remove files/directories',
+              'Locate files and binaries with find and which'
+            ],
+            steps: [
+              {
+                internals: 'A Linux directory is NOT a folder holding raw bytes — it is a lookup table mapping filenames to INODE numbers (metadata: permissions, UID/GID, timestamps, block pointers).\n• Every running process stores its working directory pointer in the kernel (task_struct->fs->pwd).\n• "." and ".." are real directory entries linking to the current and parent inodes.',
+                engineering: 'Engineers use ls -lia (not just ls) to see hidden dotfiles (.ssh, .env), exact ownership, link counts, and inode numbers when diagnosing broken symlinks, permission bugs, or mounted paths.',
+                example: '$ pwd && ls -lia ~\n/home/learner\n131073 drwx------ 2 learner learner  62 .ssh\n131088 -rw-r--r-- 1 learner learner 141 .bashrc',
+                practice: 'Inspect your process working directory and view inode numbers + hidden files in ~.',
+                cmd: 'pwd && ls -lia ~',
+                out: '/home/learner\n131073 drwx------ 2 learner learner  62 Dec 14 21:00 .ssh\n131088 -rw-r--r-- 1 learner learner 141 Dec 14 21:00 .bashrc'
+              },
+              {
+                internals: 'Linux mounts all storage devices, network shares, and virtual kernel interfaces (/proc, /sys, /dev) into ONE unified Virtual File System (VFS) tree rooted at /.\n• The kernel resolves paths component-by-component through the dentry cache (dcache).\n• FHS convention separates static config (/etc), mutable logs/state (/var), runtime sockets (/run), and kernel state (/proc).',
+                engineering: 'Production scripts, cron jobs, and systemd units MUST use absolute paths (/etc/nginx/nginx.conf) so execution never breaks when a daemon starts with a different working directory.',
+                example: '$ cd /etc && pwd && readlink -f /proc/self/cwd\n/etc\n/etc',
+                practice: 'Navigate via an absolute path to /etc, verify the kernel cwd symlink /proc/self/cwd, and return home.',
+                cmd: 'cd /etc && readlink -f /proc/self/cwd && cd ~ && pwd',
+                out: '/etc\n/home/learner'
+              },
+              {
+                internals: 'Creating, moving, and deleting files operate directly on inodes & link counts:\n• touch allocates a new inode or updates atime/mtime.\n• mv on the SAME filesystem is an O(1) atomic directory-entry rename (same inode, zero bytes copied!).\n• rm calls unlink(): disk blocks are ONLY freed when link count == 0 AND no process holds an open file descriptor!',
+                engineering: 'Classic SRE pitfall: running "rm /var/log/app.log" on a 50 GB log while the daemon still holds it open does NOT free disk space (df -h stays 100%) until you truncate (: > file) or reload the service. Use cp -a to preserve permissions/SELinux labels.',
+                example: '$ mkdir -p ~/lab1/logs && touch ~/lab1/logs/app.log\n$ ls -li ~/lab1/logs/app.log   # note the inode number stays identical after mv',
+                practice: 'Create ~/lab1/logs/app.log and verify its allocated inode number & link count with stat.',
+                cmd: 'mkdir -p ~/lab1/logs && touch ~/lab1/logs/app.log && stat -c "inode=%i links=%h name=%n" ~/lab1/logs/app.log',
+                out: 'inode=262149 links=1 name=/home/learner/lab1/logs/app.log'
+              },
+              {
+                internals: 'How the shell finds commands vs how find locates files:\n• Typing "ssh" triggers a left-to-right scan across $PATH directories until an executable bit matches (putting "." in $PATH is a classic privilege-escalation vector!).\n• find traverses directory inodes live on disk via stat() — accurate even for files created 1 second ago.',
+                engineering: 'Engineers combine find filters (-type f -mtime +7 -size +100M) to audit bloated logs or SUID binaries, and use command -v / which to prove which binary is executing when multiple versions exist.',
+                example: '$ echo "$PATH" && command -v ssh\n/usr/local/bin:/usr/bin:/usr/sbin\n/usr/bin/ssh',
+                practice: 'Locate app.log by live inode traversal with find and resolve the exact ssh binary via $PATH.',
+                cmd: 'find ~/lab1 -type f -name "*.log" && command -v ssh',
+                out: '/home/learner/lab1/logs/app.log\n/usr/bin/ssh'
+              }
+            ],
+            labCmd: 'mkdir -p ~/lab1/logs && touch ~/lab1/logs/app.log && ls -la ~/lab1/logs',
+            evCmd: 'ls -1 ~/lab1/logs/app.log',
+            evRegex: /app\.log/,
+            evFail: 'ls: cannot access /home/learner/lab1/logs/app.log: No such file or directory',
+            evPass: '/home/learner/lab1/logs/app.log',
+            quiz: {
+              q: 'What is the difference between an absolute path and a relative path?',
+              keys: ['starts with / (root)', 'relative depends on current working directory'],
+              step: 'Lesson Step 2',
+              explain: 'An absolute path always starts at the unified VFS root / (e.g., /etc/ssh/sshd_config), so the kernel resolves it to the exact same inode regardless of where your process is. A relative path (e.g., ./logs/app.log or ../etc) does not start with / and is resolved starting from the process\'s current working directory (task_struct->fs->pwd) — which is why production scripts and systemd units should always use absolute paths.'
+            }
+          },
+          {
+            id: 'T02', title: 'Text Viewing, Pipes & Redirection', hrs: 1.5, prereqs: ['T01'], status: 'new', recalls: 0,
+            points: [
+              'Inspect files with cat, less, head and tail',
+              'Filter patterns with grep -inE',
+              'Redirect stdout (>) and stderr (2>) cleanly',
+              'Chain pipes with sort, uniq and wc'
+            ],
+            steps: [
+              {
+                internals: 'File readers behave very differently in kernel I/O & memory:\n• cat reads sequentially from byte 0 to EOF and blasts every byte to stdout.\n• less reads lazily page-by-page using seek() so opening a 10 GB log takes milliseconds.\n• tail -f uses the kernel inotify API to sleep until new bytes are appended (near-zero CPU).',
+                engineering: 'Never run cat on an unknown production log over SSH — it floods your terminal buffer and can stall low-bandwidth links. Use head/tail for slices, less +G for inspection, and tail -F (tracks log rotation by filename).',
+                example: '$ head -n 3 /etc/passwd\nroot:x:0:0:root:/root:/bin/bash',
+                practice: 'Slice the first 5 lines of /etc/passwd cleanly with head without streaming the full file.',
+                cmd: 'head -n 5 /etc/passwd',
+                out: 'root:x:0:0:root:/root:/bin/bash\nbin:x:1:1:bin:/bin:/sbin/nologin\ndaemon:x:2:2:daemon:/sbin:/sbin/nologin'
+              },
+              {
+                internals: 'grep is a streaming finite-state matcher — it reads fixed-size chunks into RAM rather than loading the whole file, and returns structured process exit codes:\n• Exit 0 = match found · Exit 1 = no match · Exit 2 = read/syntax error.',
+                engineering: 'Because exit codes are deterministic, engineers use "grep -q" inside healthchecks, CI pipelines, and bash guards (if grep -q "PermitRootLogin no" /etc/ssh/sshd_config; then ...).',
+                example: '$ grep -inE "root|learner" /etc/passwd; echo "exit=$?"\n1:root:x:0:0:root:/root:/bin/bash\nexit=0',
+                practice: 'Search /etc/passwd for bash shells with line numbers and verify grep exit code ($?).',
+                cmd: 'grep -in "bash" /etc/passwd && echo "exit=$?"',
+                out: '1:root:x:0:0:root:/root:/bin/bash\n28:learner:x:1000:1000::/home/learner:/bin/bash\nexit=0'
+              },
+              {
+                internals: 'Every Linux process inherits a kernel File Descriptor (FD) table visible at /proc/<pid>/fd:\n• FD 0 = stdin · FD 1 = stdout · FD 2 = stderr.\n• The shell wires redirections via dup2() BEFORE execve() starts the program — meaning "cmd > file" truncates file to 0 bytes immediately before cmd even reads!',
+                engineering: 'Never run "sort file > file" (it wipes your file before sort reads it!). Separate stderr (2>) so errors never pollute structured stdout data piped to jq/awk or written to files.',
+                example: '$ ls -l /proc/$$/fd    # inspect your shell\'s live kernel FDs 0, 1, 2',
+                practice: 'Inspect your shell\'s FDs and redirect stdout to ~/errors.txt while routing stderr to /dev/null.',
+                cmd: 'ls /proc/$$/fd && grep -i "nologin" /etc/passwd > ~/errors.txt 2>/dev/null && head -n 2 ~/errors.txt',
+                out: '0  1  2  255\nbin:x:1:1:bin:/bin:/sbin/nologin\ndaemon:x:2:2:daemon:/sbin:/sbin/nologin'
+              },
+              {
+                internals: 'A pipeline "A | B" calls pipe() to allocate an in-memory kernel ring buffer (~64 KB) and runs A and B CONCURRENTLY:\n• No temporary disk files are created.\n• Kernel backpressure automatically pauses A when the buffer fills until B reads.',
+                engineering: 'Remember: uniq ONLY collapses ADJACENT duplicate lines — always sort before uniq -c. Engineers chain cut/awk | sort | uniq -c | sort -nr to find top offending IPs or error spikes in seconds.',
+                example: '$ cut -d: -f7 /etc/passwd | sort | uniq -c | sort -nr',
+                practice: 'Count lines in ~/errors.txt with wc -l and rank shell frequencies with a concurrent pipe.',
+                cmd: 'wc -l ~/errors.txt && cut -d: -f7 /etc/passwd | sort | uniq -c | sort -nr | head -n 3',
+                out: '24 /home/learner/errors.txt\n     24 /sbin/nologin\n      2 /bin/bash'
+              }
+            ],
+            labCmd: 'grep -i "nologin" /etc/passwd > ~/errors.txt 2>/dev/null && wc -l ~/errors.txt',
+            evCmd: 'wc -l ~/errors.txt',
+            evRegex: /\d+\s+.*errors\.txt/,
+            evFail: 'wc: errors.txt: No such file or directory',
+            evPass: '24 /home/learner/errors.txt',
+            quiz: {
+              q: 'How do you redirect stderr to a separate file without mixing stdout?',
+              keys: ['2> redirects stderr', '> or 1> redirects stdout'],
+              step: 'Lesson Step 3',
+              explain: 'Every Linux process has three standard kernel File Descriptors: 0 (stdin), 1 (stdout), and 2 (stderr). Use > (or 1>) to route normal output to one file and 2> to route error messages to a separate file (e.g., cmd > out.log 2> err.log). The shell wires these via dup2() before starting the command so errors never corrupt stdout data.'
+            }
+          },
+          {
+            id: 'T03', title: 'Users, Groups & Sudo Privileges', hrs: 2.0, prereqs: ['T01'], status: 'new', recalls: 0,
+            points: [
+              'Inspect /etc/passwd, /etc/group and id output',
+              'Create accounts and append supplementary groups (usermod -aG)',
+              'Configure least-privilege sudo safely via visudo',
+              'Switch accounts cleanly using su - and sudo -u'
+            ],
+            labCmd: 'sudo groupadd devops && sudo useradd -m -G devops appuser && id appuser',
+            evCmd: 'id appuser',
+            evRegex: /uid=\d+\(appuser\).*groups=.*\(devops\)/,
+            evFail: 'uid=1002(appuser) gid=1002(appuser) groups=1002(appuser)',
+            evPass: 'uid=1002(appuser) gid=1002(appuser) groups=1002(appuser),1003(devops)',
+            quiz: {
+              q: 'Why must you use usermod -aG instead of -G alone?',
+              keys: ['-a appends', 'without -a existing supplementary groups are removed'],
+              step: 'Lesson Step 2',
+              explain: 'usermod -G replaces the user\'s entire list of supplementary groups in /etc/group. Passing -aG (--append --groups) adds the new group while preserving all existing memberships — forgetting -a can strip wheel/sudo access and lock an admin out.'
+            }
+          }
+        ]
+      },
+      {
+        phase: 'Module 2 · File Permissions & Ownership',
+        topics: [
+          {
+            id: 'T04', title: 'File Permissions (chmod / chown)', hrs: 2.0, prereqs: ['T03'], status: 'new', recalls: 0,
+            points: [
+              'Read the mode of a file (ls -l, stat)',
+              'Set a mode with chmod (octal & symbolic)',
+              'Explain what 640 means (owner rw, group r, others none)',
+              'Change owner and group with chown'
+            ],
+            steps: [
+              {
+                internals: 'The Linux kernel does NOT store usernames on files — every inode stores numeric UID, GID, and a 12-bit mode field (ls/stat translate IDs via /etc/passwd and /etc/group).\n• On every open() syscall, the kernel evaluates FIRST-MATCH-WINS: if process UID == file UID, ONLY owner bits apply (it NEVER falls through to group/others even if they are more permissive!).',
+                engineering: 'Always use stat -c \'%U:%G %u:%g %a\' for deterministic auditing and automation — unlike ls -l, stat gives exact machine-readable octal modes and numeric IDs.',
+                example: '$ stat -c \'%U:%G (%u:%g) mode=%a\' /etc/shadow\nroot:root (0:0) mode=0',
+                practice: 'Create /etc/app.conf and inspect its kernel inode UID/GID and octal mode via stat.',
+                cmd: "sudo touch /etc/app.conf && stat -c '%U:%G (%u:%g) mode=%a' /etc/app.conf",
+                out: 'root:root (0:0) mode=644'
+              },
+              {
+                internals: 'Each octal digit is a 3-bit binary mask: r=4 (100), w=2 (010), x=1 (001).\n• CRITICAL DIFFERENCE ON DIRECTORIES: r = list filenames, w = create/unlink entries inside, x = traverse (cd / stat files inside). Without x on a directory, even r cannot read files inside it!',
+                engineering: 'Never blindly run "chmod -R 777" to fix permission errors — that destroys security boundaries and breaks SSH (sshd refuses keys/configs writable by group/others). Use exact least-privilege octal modes.',
+                example: '$ sudo chmod 640 /etc/app.conf   # binary: 110 100 000',
+                practice: 'Apply mode 640 to /etc/app.conf with chmod and confirm the exact octal mode via stat.',
+                cmd: "sudo chmod 640 /etc/app.conf && stat -c '%a' /etc/app.conf",
+                out: '640'
+              },
+              {
+                internals: 'Mode 640 (-rw-r-----) enforces Principle of Least Privilege across process boundaries:\n• Owner (6 = rw-): root owns and updates the config during deployments.\n• Group (4 = r--): the non-root service account (e.g. nginx/app group) can read secrets without tampering.\n• Others (0 = ---): zero access for any other local user or compromised daemon.',
+                engineering: 'If a config containing DB credentials is left at default 644, ANY compromised low-privilege service on the host can read it. Hardening secrets to 640 or 600 contains blast radius.',
+                example: '640 = -rw-r-----  (root edits · service reads · everyone else blocked)',
+                practice: 'Inspect /etc/app.conf with ls -l and verify the symbolic triad shows -rw-r-----.',
+                cmd: 'ls -l /etc/app.conf',
+                out: '-rw-r----- 1 root root 0 Dec 14 21:20 /etc/app.conf'
+              },
+              {
+                internals: 'Ownership transfer via chown() requires root or kernel capability CAP_CHOWN.\n• Normal users are blocked from giving files away to prevent disk-quota evasion or SUID spoofing.\n• Changing ownership automatically clears SUID/SGID bits in the kernel to prevent privilege escalation.',
+                engineering: 'Always set ownership (chown user:group) BEFORE or alongside chmod, then verify both together with stat as a single atomic audit check.',
+                example: '$ sudo chown root:root /etc/app.conf && stat -c \'%U:%G %a\' /etc/app.conf\nroot:root 640',
+                practice: 'Set owner:group to root:root on /etc/app.conf and verify both owner and mode together.',
+                cmd: "sudo chown root:root /etc/app.conf && stat -c '%U:%G %a' /etc/app.conf",
+                out: 'root:root 640'
+              }
+            ],
+            labCmd: 'sudo touch /etc/app.conf && sudo chown root:root /etc/app.conf && sudo chmod 640 /etc/app.conf',
+            evCmd: "stat -c '%U:%G %a' /etc/app.conf",
+            evRegex: /root:root\s+0?640/,
+            evFail: "stat -c '%U:%G %a' /etc/app.conf\nroot:root 750",
+            evPass: "stat -c '%U:%G %a' /etc/app.conf\nroot:root 640",
+            quiz: {
+              q: 'What do permissions 640 mean on a file?',
+              keys: ['owner read and write (6)', 'group read-only (4)', 'others no access (0)'],
+              step: 'Lesson Step 3',
+              explain: 'In octal 640 (-rw-r-----): the first digit 6 (4+2) grants the file owner read+write; the second digit 4 grants the file\'s group read-only access; and the third digit 0 denies all access to others. Engineers use 640 on service configs so root can edit, the service group can read, and other local users cannot inspect secrets.'
+            }
+          },
+          {
+            id: 'T05', title: 'Special Bits (SUID/SGID/Sticky) & umask', hrs: 1.5, prereqs: ['T04'], status: 'new', recalls: 0,
+            points: ['Read SUID, SGID and Sticky bits', 'Apply SGID + Sticky on shared directories', 'Calculate default modes from umask'],
+            labCmd: 'sudo chmod 3770 /srv/shared', evCmd: "stat -c '%a' /srv/shared", evRegex: /3770/,
+            evFail: '770', evPass: '3770',
+            quiz: { q: 'What does the Sticky Bit enforce on a shared directory like /tmp?', keys: ['only file owner or root can delete files'], step: 'Lesson Step 1' }
+          }
+        ]
+      },
+      {
+        phase: 'Module 3 · Services, Packages & Networking',
+        topics: [
+          {
+            id: 'T06', title: 'Systemd Services & Journalctl', hrs: 2.5, prereqs: ['T04'], status: 'new', recalls: 0, vmNote: 'VM BETTER',
+            points: ['Inspect service status, start/stop/reload', 'Enable services at boot (systemctl enable --now)', 'Query service logs with journalctl -u', 'Diagnose failed units and missing packages'],
+            labCmd: 'sudo systemctl enable --now sshd && systemctl is-active sshd',
+            evCmd: 'systemctl is-active sshd && systemctl is-enabled sshd', evRegex: /active[\s\S]*enabled/,
+            evFail: 'inactive\ndisabled', evPass: 'active\nenabled',
+            quiz: { q: 'What is the difference between systemctl start and systemctl enable?', keys: ['start runs now', 'enable starts automatically at boot'], step: 'Lesson Step 2' }
+          },
+          {
+            id: 'T07', title: 'Package Management (dnf / apt)', hrs: 1.5, prereqs: ['T03'], status: 'new', recalls: 0,
+            points: ['Search, install and remove packages', 'Find which package owns a config file', 'Inspect enabled repositories'],
+            labCmd: 'dnf info curl', evCmd: 'rpm -q curl', evRegex: /curl-/,
+            evFail: 'package curl is not installed', evPass: 'curl-7.76.1-29.el9',
+            quiz: { q: 'How do you find which package owns /etc/ssh/sshd_config on Rocky Linux?', keys: ['rpm -qf /etc/ssh/sshd_config'], step: 'Lesson Step 2' }
+          },
+          {
+            id: 'T08', title: 'Networking, Ports (ss) & Firewall', hrs: 2.5, prereqs: ['T06'], status: 'new', recalls: 0, vmNote: 'VM BETTER',
+            points: ['Inspect IPs and routes (ip addr, ip route)', 'List listening sockets with ss -tulnp', 'Harden SSH (sshd -t) and allow ports in firewalld/ufw'],
+            labCmd: 'ss -tulnp | grep :22', evCmd: 'sudo sshd -t && echo OK', evRegex: /OK/,
+            evFail: 'Bad configuration option', evPass: 'OK',
+            quiz: { q: 'Why run sshd -t before restarting the sshd service?', keys: ['validates config syntax to avoid locking yourself out'], step: 'Lesson Step 3' }
+          }
+        ]
+      },
+      {
+        phase: 'Module 4 · Disks, Mounts, LVM & Boot Recovery',
+        topics: [
+          {
+            id: 'T09', title: 'Disks, LVM (PV/VG/LV), /etc/fstab & Boot', hrs: 3.0, prereqs: ['T06'], status: 'new', recalls: 0, vmOnly: 'VM ONLY (LVM/fstab/boot)',
+            points: ['Inspect block devices and inodes (lsblk, df -h, df -i)', 'Create LVM PV, VG and LV volumes', 'Verify /etc/fstab safely with mount -a & recover boot'],
+            labCmd: 'lsblk && df -h', evCmd: 'findmnt /', evRegex: /TARGET\s+SOURCE/,
+            evFail: 'mount: /mnt/data: wrong fs type', evPass: 'TARGET SOURCE FSTYPE\n/ /dev/mapper/rl-root xfs',
+            quiz: { q: 'Why can Linux report "No space left on device" when df -h shows free GB?', keys: ['inodes exhausted (df -i)'], step: 'Lesson Step 1' }
+          }
+        ]
+      }
+    ];
+
+    function allTopics() { return CURRICULUM.flatMap(m => m.topics); }
+    function getTopic(id) { return allTopics().find(t => t.id === id); }
+
+    const initState = () => ({
+      step: 1, // Exact 1..10 SRS Logical Order
+      showCurr: false,
+
+      // Step 1: First-time Setup (Screen 9, §4.13, FR-27)
+      setupSub: 1, // 1=Profile/Env, 2=AI Guide, 3=VM/Docker Guide, 4=SSH Guide
+      learner: 'learner',
+      hostOS: 'Windows',          // Windows | macOS | Linux
+      labMethod: 'vm',            // vm | docker
+      labOS: 'Rocky Linux 9',     // Rocky Linux 9 | Ubuntu 24.04
+      aiProvider: 'ollama',       // ollama | claude | openrouter | multi
+      aiModel: 'qwen3:8b',
+      aiTested: false,
+
+      // Step 2: Preflight Check (FR-3)
+      preflightDone: false,
+      sshConfirmed: false,
+
+      // Step 3: Study Plan (Screen 2, FR-4, FR-16)
+      scope: 'project1', // starter (10 · 20h) | project1 (30 · 42h) | full (83 · 112h)
+      studyDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+      minutesPerDay: 120,
+      reviewCap: 0,
+      startDate: '2026-11-02',
+      icsExported: false,
+
+      // Step 4: Start-up & Planner Mode (Screen 1, §4.7.2–4.7.3)
+      modeScenario: 'day1', // day1 | normal | catchup | recovery
+      activeTopicId: 'T01',
+      activeMins: 0,
+
+      // Step 5: Block A — FIFO Recall Quiz (Screen 3, §4.10)
+      quizQueue: [],
+      quizIdx: 0,
+      quizResult: null,
+      missCount: 0,
+
+      // Step 6: Block A — Interleaving & Cold-Fix Mastery Lab (Screen 8, §4.8.3)
+      coldFixState: null, // null | 'fail' | 'pass'
+      coldFixTbDone: false,
+
+      // Step 8: Block B — Checklist & Progressive Help (Screens 5 & 6, §4.11)
+      checkIdx: 0,
+      subPhase: 'lesson', // 'lesson' (detailed explanation) -> 'practice' (hands-on VM lab)
+      helpLvl: 0,
+      assisted: false,
+      vmLog: [],
+
+      // Step 9: Gate 1 — Evidence & Teach-Back (Screen 4, §4.8.3)
+      evState: null, // null | 'fail' | 'pass'
+      evPaste: '',
+      tbDone: false,
+
+      // Step 10: Gate 2 — End Session & Progress (Screen 7, FR-14, FR-15)
+      endView: 'complete', // complete | partial | progress
+      exported: false
+    });
+
+    let S = initState();
+
+    // Exact 10-step SRS logical flow
+    const FLOW = [
+      { n: 1,  lbl: '1.Setup' },
+      { n: 2,  lbl: '2.Preflight' },
+      { n: 3,  lbl: '3.Study Plan' },
+      { n: 4,  lbl: '4.Start & Mode' },
+      { n: 5,  lbl: '5.Block A: Quiz' },
+      { n: 6,  lbl: '6.Cold-Fix' },
+      { n: 7,  lbl: '7.Block B Gate' },
+      { n: 8,  lbl: '8.Lab & Help' },
+      { n: 9,  lbl: '9.Gate 1: Evid' },
+      { n: 10, lbl: '10.Gate 2: End' }
+    ];
+
+    function scopeMeta() {
+      if (S.scope === 'starter')  return { name: 'Starter Core', topics: 10, hrs: 20 };
+      if (S.scope === 'project1') return { name: 'Project I: Linux Foundation', topics: 30, hrs: 42 };
+      return { name: 'Full Linux Foundation', topics: 83, hrs: 112 };
+    }
+
+    function redact(txt) {
+      return (txt || '')
+        .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '[IP_ADDRESS]')
+        .replace(/password[=:\s]+\S+/gi, 'password=[REDACTED]')
+        .replace(/sk-[a-zA-Z0-9_-]+/g, '[API_KEY]')
+        .replace(/root@[a-zA-Z0-9._-]+/g, 'root@[HOST_NAME]');
+    }
+
+    function startSession(scenario) {
+      S.modeScenario = scenario;
+      S.quizIdx = 0;
+      S.quizResult = null;
+      S.missCount = 0;
+      S.coldFixState = null;
+      S.coldFixTbDone = false;
+      S.checkIdx = 0;
+      S.subPhase = 'lesson';
+      S.helpLvl = 0;
+      S.assisted = false;
+      S.evState = null;
+      S.tbDone = false;
+      S.activeMins = 0;
+
+      const host = S.labOS.includes('Rocky') ? 'rocky9' : 'ubuntu24';
+      S.vmLog = [`[${S.learner}@${host} ~]$ # SSH session active`];
+
+      if (scenario === 'day1') {
+        allTopics().forEach(t => { t.status = 'new'; t.recalls = 0; });
+        S.activeTopicId = 'T01';
+        S.quizQueue = [];
+        S.step = 8; // Day 1: 0 due recalls -> clean start straight into Topic 1!
+      } else {
+        getTopic('T01').status = 'covered'; getTopic('T01').recalls = 2;
+        getTopic('T02').status = 'covered'; getTopic('T02').recalls = 1;
+        getTopic('T03').status = 'covered'; getTopic('T03').recalls = 4; // Ready for Cold-Fix!
+        getTopic('T04').status = 'new';     getTopic('T04').recalls = 0;
+        S.activeTopicId = 'T04';
+        S.quizQueue = [
+          { id: 'T01', dueAgo: scenario === 'recovery' ? '5 days ago' : '2 days ago', stage: 2 },
+          { id: 'T02', dueAgo: scenario === 'recovery' ? '4 days ago' : '1 day ago',  stage: 1 }
+        ];
+        S.step = 5; // Returning learner: Block A FIFO Quiz first!
+      }
+      render();
+    }
+
+    function jumpTo(n) {
+      S.showCurr = false;
+      if ((n === 5 || n === 6 || n === 7) && S.quizQueue.length === 0) {
+        startSession(S.modeScenario === 'day1' ? 'catchup' : S.modeScenario);
+        S.step = n;
+        render();
+        return;
+      }
+      S.step = n;
+      render();
+    }
+
+    // =========================================================================
+    // CURRICULUM VIEWER OVERLAY (PRESS [C] ANYTIME)
+    // =========================================================================
+    function viewCurriculum() {
+      const done = allTopics().filter(t => t.status === 'covered' || t.status === 'mastered').length;
+      let out = `<span class="kw b">┌─ COURSE CURRICULUM · ${scopeMeta().name.toUpperCase()} (${scopeMeta().topics} TOPICS · ${scopeMeta().hrs}h)</span>\n`;
+      out += `<span class="mu">│ Lab: ${S.labOS} (${S.labMethod.toUpperCase()})  ·  Legend: </span><span class="ok">[M] Mastered</span>  <span class="tp">[C] Covered</span>  <span class="fn">[→] Unlocked</span>  <span class="dm">[🔒] Locked</span>\n`;
+      if (S.labMethod === 'docker') {
+        out += `<span class="wn">│ Docker Note: Easiest for CLI/users/perms/packages/SSH — topics marked [VM ONLY] need a Full VM.</span>\n`;
+      }
+      out += `<span class="dm">└───────────────────────────────────────────────────────────────────────────────────</span>\n\n`;
+
+      CURRICULUM.forEach(mod => {
+        out += `<span class="ct b">${mod.phase}</span>\n`;
+        mod.topics.forEach(t => {
+          const okPrereq = t.prereqs.every(pid => {
+            const p = getTopic(pid);
+            return p && (p.status === 'covered' || p.status === 'mastered');
+          });
+          let ic = '<span class="dm">[🔒]</span>';
+          if (t.status === 'mastered') ic = '<span class="ok">[M]</span>';
+          else if (t.status === 'covered') ic = '<span class="tp">[C]</span>';
+          else if (okPrereq) ic = '<span class="fn">[→]</span>';
+
+          const req = t.prereqs.length ? ` <span class="dm">(needs: ${t.prereqs.join(', ')})</span>` : ' <span class="ok">(entry)</span>';
+          const tag = S.labMethod === 'docker'
+            ? (t.vmOnly ? ` <span class="flag flag-r">${t.vmOnly}</span>` : (t.vmNote ? ` <span class="flag flag-y">${t.vmNote}</span>` : ''))
+            : '';
+          out += `  ${ic} <span class="wh b">${t.id}</span> ${t.title} <span class="mu">(${t.hrs}h · ${t.points.length} pts)</span>${req}${tag}\n`;
+          t.points.forEach((p, idx) => { out += `        <span class="dm">${idx + 1}. ${p}</span>\n`; });
+        });
+        out += `\n`;
+      });
+
+      return `<div class="vs-term">
+        <div class="vs-term-head">
+          <span class="vs-tab-active">mentor-agent — Curriculum Explorer</span>
+          <span class="tp">Covered ${done}/${allTopics().length} core shown</span>
+        </div>
+        <div class="vs-term-body">${out}</div>
+        <div class="vs-footer-row">
+          <span class="mu">Covered = all checklist points + evidence accepted (Gate 1) · Mastered = stages 1–4 + unassisted cold-fix</span>
+          <button class="vbtn primary" onclick="toggleCurr()">[Esc / C] Close Curriculum</button>
+        </div>
+      </div>`;
+    }
+
+    // =========================================================================
+    // STEP 1: FIRST-TIME SETUP (SCREEN 9 · §4.13 · FR-27)
+    // =========================================================================
+    function viewStep1() {
+      const isWin = S.hostOS === 'Windows';
+      const isMac = S.hostOS === 'macOS';
+      const isRocky = S.labOS.includes('Rocky');
+      const stepsBar = [
+        ['1. Profile & Env', 1],
+        ['2. Connect AI', 2],
+        [`3. ${S.labMethod === 'vm' ? 'Lab VM' : 'Docker Lab'}`, 3],
+        ['4. SSH Guide', 4]
+      ].map(([label, idx]) => {
+        if (idx < S.setupSub) return `<span class="ok">[x] ${label}</span>`;
+        if (idx === S.setupSub) return `<span class="fn b">[&gt;] ${label}</span>`;
+        return `<span class="dm">[ ] ${label}</span>`;
+      }).join('   ');
+
+      let body = `┌─ <span class="vr b">First-Time Setup · Step ${S.setupSub} of 4 (Screen 9 · FR-27)</span> ─────────────────────────────┐
+│ ${stepsBar}
+└──────────────────────────────────────────────────────────────────────────────────┘\n\n`;
+
+      let promptRow = '';
+
+      if (S.setupSub === 1) {
+        body += `<span class="kw">Profile Name</span>    : <span class="ok b">${S.learner}</span>  <span class="dm">(local SQLite profile — no password in Project I)</span>
+<span class="kw">Host Computer</span>   : <span class="vr b">${S.hostOS}</span>
+<span class="kw">Lab Environment</span> : <span class="ct b">${S.labMethod === 'vm' ? 'Full Virtual Machine (Primary — 100% of curriculum)' : 'Docker Container (Optional Easy Start — NO LVM/disks/boot)'}</span>
+<span class="kw">Target Linux OS</span> : <span class="tp b">${S.labOS}</span>
+
+┌─ <span class="fn b">VM vs Docker Trade-Off</span> ─────────────────────────────────────────────────────────┐
+│ • <span class="wh b">Full VM (Recommended):</span> 2 vCPU, 2 GB RAM, 20 GB disk. Supports <span class="ok">100% of labs</span>     │
+│   including LVM, disk partitioning, /etc/fstab, firewalld, systemd &amp; boot.       │
+│ • <span class="wh b">Docker (Easiest):</span> Ready in 1 min (~200 MB RAM), instant reset. Great for CLI,  │
+│   users, permissions, packages &amp; SSH. <span class="er b">Cannot practice LVM, fdisk, fstab or boot.</span> │
+└──────────────────────────────────────────────────────────────────────────────────┘`;
+        promptRow = `<div class="vs-prompt">
+          <span class="prompt-caret">Profile &gt;</span>
+          <input class="vs-input" style="max-width:160px" value="${S.learner}" onchange="S.learner=this.value.trim()||'learner';render()" />
+          <span class="mu">Host OS:</span>
+          ${['Windows', 'macOS', 'Linux'].map(o => `<button class="vbtn ${S.hostOS===o?'active':''}" onclick="S.hostOS='${o}';render()">${o}</button>`).join('')}
+        </div>
+        <div class="vs-prompt">
+          <span class="prompt-caret">Lab &gt;</span>
+          <button class="vbtn ${S.labMethod==='vm'?'active':''}" onclick="S.labMethod='vm';render()">[1] Full VM</button>
+          <button class="vbtn ${S.labMethod==='docker'?'active':''}" onclick="S.labMethod='docker';render()">[2] Docker (Easy)</button>
+          <span class="mu">Linux OS:</span>
+          <button class="vbtn ${S.labOS==='Rocky Linux 9'?'active':''}" onclick="S.labOS='Rocky Linux 9';render()">Rocky Linux 9</button>
+          <button class="vbtn ${S.labOS==='Ubuntu 24.04'?'active':''}" onclick="S.labOS='Ubuntu 24.04';render()">Ubuntu 24.04</button>
+        </div>`;
+      } else if (S.setupSub === 2) {
+        let cfg = '';
+        if (S.aiProvider === 'ollama') {
+          const inst = isWin ? 'winget install Ollama.Ollama' : (isMac ? 'brew install ollama' : 'curl -fsSL https://ollama.com/install.sh | sh');
+          cfg = `<span class="tp b">Guide 1: Local Ollama (Free · Offline · Learner text stays on laptop)</span>
+1. Install Ollama on ${S.hostOS}:<span class="cmd-block">$ ${inst}</span>
+2. Start server &amp; pull model:<span class="cmd-block">$ ollama serve
+$ ollama pull ${S.aiModel}</span>
+3. config/llm.yaml (kept out of Git):<span class="cmd-block">default:
+  provider: ollama
+  model: ${S.aiModel}
+  base_url: http://localhost:11434</span>`;
+        } else if (S.aiProvider === 'claude') {
+          const ex = isWin ? 'setx ANTHROPIC_API_KEY "sk-ant-..."' : `export ANTHROPIC_API_KEY="sk-ant-..."  # add to ${isMac ? '~/.zshrc' : '~/.bashrc'}`;
+          cfg = `<span class="tp b">Guide 1: Claude API (Strongest generation &amp; explanations)</span>
+1. Export your API key in environment (NEVER stored in SQLite or Git):<span class="cmd-block">$ ${ex}</span>
+2. config/llm.yaml:<span class="cmd-block">default:
+  provider: anthropic
+  model: claude-sonnet-4-20250514
+  api_key_env: ANTHROPIC_API_KEY
+fallback: [ollama]</span>`;
+        } else if (S.aiProvider === 'openrouter') {
+          const ex = isWin ? 'setx OPENROUTER_API_KEY "sk-or-v1-..."' : `export OPENROUTER_API_KEY="sk-or-v1-..."`;
+          cfg = `<span class="tp b">Guide 1: OpenRouter (One key · Many models + free tiers)</span>
+1. Export key:<span class="cmd-block">$ ${ex}</span>
+2. config/llm.yaml:<span class="cmd-block">default:
+  provider: openrouter
+  model: meta-llama/llama-3.3-70b-instruct:free
+  api_key_env: OPENROUTER_API_KEY
+fallback: [ollama]</span>`;
+        } else {
+          cfg = `<span class="tp b">Guide 1: Multi-Model Per-Role (Cloud generation + Local live grading)</span>
+config/llm.yaml (keys read from environment variables only):<span class="cmd-block">default: { provider: ollama, model: ${S.aiModel}, base_url: http://localhost:11434 }
+roles:
+  quiz_generation: { provider: anthropic,  api_key_env: ANTHROPIC_API_KEY }
+  quiz_validation: { provider: openrouter, api_key_env: OPENROUTER_API_KEY }
+  grading:         { provider: ollama }
+  lab_judging:     { provider: ollama }
+  help:            { provider: ollama }
+fallback: [ollama]</span>`;
+        }
+        body += cfg + (S.aiTested
+          ? `\n<span class="ok">✓ LLM handshake OK (${S.aiProvider}) · JSON schema verified · keys masked.</span>`
+          : `\n<span class="mu">Run [Test AI] to verify provider connectivity.</span>`);
+        promptRow = `<div class="vs-prompt">
+          <span class="prompt-caret">Provider &gt;</span>
+          <button class="vbtn ${S.aiProvider==='ollama'?'active':''}" onclick="S.aiProvider='ollama';S.aiTested=false;render()">[1] Ollama</button>
+          <button class="vbtn ${S.aiProvider==='claude'?'active':''}" onclick="S.aiProvider='claude';S.aiTested=false;render()">[2] Claude API</button>
+          <button class="vbtn ${S.aiProvider==='openrouter'?'active':''}" onclick="S.aiProvider='openrouter';S.aiTested=false;render()">[3] OpenRouter</button>
+          <button class="vbtn ${S.aiProvider==='multi'?'active':''}" onclick="S.aiProvider='multi';S.aiTested=false;render()">[4] Multi-Model</button>
+          <button class="vbtn warn" onclick="S.aiTested=true;render()">[Test AI]</button>
+        </div>`;
+      } else if (S.setupSub === 3) {
+        if (S.labMethod === 'vm') {
+          const hyp = isWin ? 'VirtualBox or Hyper-V' : (isMac ? 'UTM or VMware Fusion' : 'KVM / virt-manager or VirtualBox');
+          const pkg = isRocky ? 'sudo dnf update -y && sudo dnf install -y openssh-server vim curl' : 'sudo apt update && sudo apt install -y openssh-server vim curl';
+          body += `<span class="tp b">Guide 2: Full Virtual Machine (${S.labOS} on ${S.hostOS})</span>
+1. Install Hypervisor: <span class="wh b">${hyp}</span>
+2. Specs: <span class="vr">2 vCPU · 2 GB RAM · 20 GB Disk · NAT Port Forward 127.0.0.1:2222 → :22</span>
+3. Minimal install ${S.labOS}, create sudo user <span class="ok">${S.learner}</span>, enable SSH:<span class="cmd-block">$ ${pkg}
+$ sudo systemctl enable --now sshd
+$ ip -4 addr show</span>
+4. Take a VM snapshot named <span class="fn">"clean-base"</span> for lab resets.`;
+        } else {
+          const dInst = isWin ? 'winget install Docker.DockerDesktop' : (isMac ? 'brew install --cask orbstack' : 'curl -fsSL https://get.docker.com | sh');
+          const img = isRocky ? 'rockylinux:9' : 'ubuntu:24.04';
+          const run = isRocky
+            ? `docker run -d --name linux-lab --hostname rocky9 -p 2222:22 ${img} sleep infinity\ndocker exec linux-lab bash -c "dnf install -y openssh-server sudo passwd && ssh-keygen -A && useradd -m -G wheel ${S.learner} && echo '${S.learner}:labpass' | chpasswd && /usr/sbin/sshd"`
+            : `docker run -d --name linux-lab --hostname ubuntu24 -p 2222:22 ${img} sleep infinity\ndocker exec linux-lab bash -c "apt update && apt install -y openssh-server sudo && mkdir -p /run/sshd && useradd -m -s /bin/bash -G sudo ${S.learner} && echo '${S.learner}:labpass' | chpasswd && /usr/sbin/sshd"`;
+          body += `<span class="tp b">Guide 2: Docker Container Lab — Easiest &amp; Fastest (${S.labOS} on ${S.hostOS})</span>
+1. Install Docker:<span class="cmd-block">$ ${dInst}</span>
+2. Launch container with SSH on port 2222:<span class="cmd-block">${run}</span>
+3. Reset cleanly anytime: <span class="vr">docker rm -f linux-lab</span> (re-run Step 2).
+<span class="er b">Limitation:</span> Docker shares the host kernel — <span class="er">LVM, fdisk, /etc/fstab, firewalld &amp; boot</span> need a Full VM.`;
+        }
+        promptRow = `<div class="vs-prompt">
+          <span class="prompt-caret">Switch Lab &gt;</span>
+          <button class="vbtn ${S.labMethod==='vm'?'active':''}" onclick="S.labMethod='vm';render()">Full VM</button>
+          <button class="vbtn ${S.labMethod==='docker'?'active':''}" onclick="S.labMethod='docker';render()">Docker Container</button>
+          <button class="vbtn ${S.labOS==='Rocky Linux 9'?'active':''}" onclick="S.labOS='Rocky Linux 9';render()">Rocky Linux 9</button>
+          <button class="vbtn ${S.labOS==='Ubuntu 24.04'?'active':''}" onclick="S.labOS='Ubuntu 24.04';render()">Ubuntu 24.04</button>
+        </div>`;
+      } else {
+        const copyCmd = isWin
+          ? `type $env:USERPROFILE\\.ssh\\id_ed25519.pub | ssh -p 2222 ${S.learner}@127.0.0.1 "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"`
+          : `ssh-copy-id -i ~/.ssh/id_ed25519.pub -p 2222 ${S.learner}@127.0.0.1`;
+        body += `<span class="tp b">Guide 3: Connect Over SSH from ${S.hostOS} (Zero Agent VM Access)</span>
+1. Generate SSH key:<span class="cmd-block">$ ssh-keygen -t ed25519 -C "devops-mentor-lab"</span>
+2. Copy public key to ${S.labOS} (${S.labMethod.toUpperCase()}):<span class="cmd-block">$ ${copyCmd}</span>
+3. Add alias in <span class="vr">~/.ssh/config</span> and test in a second terminal beside this one:<span class="cmd-block">Host linux-lab
+  HostName 127.0.0.1
+  Port 2222
+  User ${S.learner}
+$ ssh linux-lab &amp;&amp; whoami</span>
+<span class="mu">Confirm each step yourself — the agent never connects to your VM or stores SSH keys.</span>`;
+      }
+
+      return `<div class="vs-term">
+        <div class="vs-term-head">
+          <span class="vs-tab-active">mentor-agent — 1/10 First-Time Setup</span>
+          <span class="vr">${S.hostOS} · ${S.labMethod.toUpperCase()} · ${S.labOS}</span>
+        </div>
+        <div class="vs-term-body">${body}</div>
+        ${promptRow}
+        <div class="vs-footer-row">
+          <button class="vbtn" ${S.setupSub===1?'disabled':''} onclick="S.setupSub--;render()">← Back</button>
+          ${S.setupSub < 4
+            ? `<button class="vbtn primary" onclick="S.setupSub++;render()">[n] Confirm &amp; Next Guide →</button>`
+            : `<button class="vbtn primary" onclick="S.step=2;render()">Confirm Setup Complete → Step 2: Preflight Check →</button>`}
+        </div>
+      </div>`;
+    }
+
+    // =========================================================================
+    // STEP 2: PREFLIGHT CHECK (FR-3 · §4.12)
+    // =========================================================================
+    function viewStep2() {
+      const lines = S.preflightDone
+        ? `[1/5] Rulebook files (core, grading, modes, help, settings.yaml) .. <span class="flag flag-g">OK</span> <span class="dm">(v3 · 17 rules · 16 settings)</span>
+[2/5] Local SQLite DB (27 normalized tables · FK ON) .............. <span class="flag flag-g">OK</span> <span class="dm">(30 topics · ≥2 quizzes/pt)</span>
+[3/5] Secret redaction wrapper (IP, password, token, hostname) .... <span class="flag flag-g">OK</span>
+[4/5] LLM Adapter (${S.aiProvider}/${S.aiModel}) ping &amp; JSON check ....... <span class="flag flag-g">OK</span> <span class="dm">(310 ms)</span>
+[5/5] Learner SSH confirmation (${S.labOS} ${S.labMethod.toUpperCase()}) .................. ${S.sshConfirmed ? '<span class="flag flag-g">CONFIRMED</span>' : '<span class="flag flag-y">AWAITING [y]</span>'}`
+        : `Preflight verifies system readiness before planning or starting a session:
+  • Rulebook &amp; settings hash · 27-table SQLite DB · Secret redaction self-test
+  • LLM provider (${S.aiProvider}) reachability &amp; env-var key · Learner SSH confirmation
+
+<span class="mu">Press [1] to run preflight checks.</span>`;
+
+      return `<div class="vs-term">
+        <div class="vs-term-head">
+          <span class="vs-tab-active">mentor-agent — 2/10 Preflight Check (FR-3)</span>
+          <span class="${S.preflightDone && S.sshConfirmed ? 'ok' : 'fn'}">${S.preflightDone && S.sshConfirmed ? 'READY' : 'PENDING'}</span>
+        </div>
+        <div class="vs-term-body">┌─ <span class="vr b">Preflight Check · ${S.learner}</span> ─────────────────────────────────────────────────────┐
+│ Agent never connects to the lab VM; you confirm SSH readiness yourself.          │
+└──────────────────────────────────────────────────────────────────────────────────┘
+
+${lines}</div>
+        <div class="vs-prompt">
+          <span class="prompt-caret">Preflight &gt;</span>
+          <button class="vbtn ${S.preflightDone?'':'primary'}" onclick="S.preflightDone=true;render()">[1] Run Preflight</button>
+          <button class="vbtn ${S.sshConfirmed?'active':(S.preflightDone?'primary':'')}" onclick="S.preflightDone=true;S.sshConfirmed=true;render()">[y] Confirm SSH Terminal Ready</button>
+        </div>
+        <div class="vs-footer-row">
+          <button class="vbtn" onclick="S.step=1;render()">← Back to Setup</button>
+          <button class="vbtn primary" onclick="S.preflightDone=true;S.sshConfirmed=true;S.step=3;render()">Next → Step 3: Study Plan &amp; Curriculum →</button>
+        </div>
+      </div>`;
+    }
+
+    // =========================================================================
+    // STEP 3: STUDY PLAN & CURRICULUM (SCREEN 2 · FR-4 · FR-16)
+    // =========================================================================
+    function viewStep3() {
+      const sc = scopeMeta();
+      const days = S.studyDays.length;
+      const mins = S.minutesPerDay;
+      const okMins = mins >= 60 && mins <= 180;
+      const blockA = Math.round((mins / 2) / 5) * 5;
+      const blockB = mins - blockA;
+      const capQ = Math.max(1, Math.floor((blockA - 12) / 3));
+      const wkHrs = (days * mins) / 60;
+      const newHrs = wkHrs * 0.5;
+      const wksCover = okMins ? Math.ceil(sc.hrs / newHrs) : 0;
+      const wksMaster = okMins ? wksCover + 2 : 0;
+      const warn26 = okMins && wksMaster > 26;
+
+      const calc = !okMins
+        ? `<span class="flag flag-r">REJECTED (FR-4)</span> Minutes per day must be <span class="wh b">60 to 180</span> (entered: ${mins} min).`
+        : `<span class="kw">Session split</span>  : <span class="tp b">${blockA} min Block A (Review)</span> + <span class="ct b">${blockB} min Block B (New Topic)</span>
+<span class="kw">Block A cap</span>    : ~<span class="wh b">${capQ} quizzes</span> (3m each) + <span class="wh b">1 review/cold-fix lab</span> (10–15m)
+<span class="kw">Weekly hours</span>   : <span class="wh b">${wkHrs.toFixed(1)} h</span> · New-topic hours: <span class="wh b">${newHrs.toFixed(2)} h/week</span> · Cap: ${S.reviewCap ? S.reviewCap + 'm' : 'None'}
+<span class="kw">Forecast</span>       : Cover <span class="vr b">~${wksCover} weeks</span> · Mastery (+2w recalls): <span class="${warn26 ? 'fn' : 'ok'} b">~${wksMaster} weeks</span>
+${warn26 ? '<span class="fn">⚠ Warning: Mastery forecast exceeds 26 weeks — consider fewer topics or more hours.</span>' : '<span class="ok">✓ Pace fits within the 26-week recommended horizon.</span>'}${S.icsExported ? '\n<span class="ok">✓ Calendar exported → mentor_study_plan.ics</span>' : ''}`;
+
+      return `<div class="vs-term">
+        <div class="vs-term-head">
+          <span class="vs-tab-active">mentor-agent — 3/10 Study Plan (Screen 2 · FR-4 · FR-16)</span>
+          <span class="vr">50/50 SPLIT</span>
+        </div>
+        <div class="vs-term-body">┌─ <span class="vr b">Study Plan</span> ─────────────────────────────────────────────────────────────────────┐
+│ What do you want to study?   <span class="ok">&gt; ${sc.name}</span> (${sc.topics} topics · ${sc.hrs}h + prereqs)
+│ Which days will you study?   <span class="ok">&gt; ${S.studyDays.join(',')}</span> (${days} days/wk)
+│ Minutes per day (60-180)?    <span class="${okMins ? 'ok' : 'er'} b">&gt; ${mins}</span>
+│ Start date?                  <span class="ok">&gt; ${S.startDate}</span>
+│ Lab OS (Rocky/Ubuntu)?       <span class="ok">&gt; ${S.labOS} (${S.labMethod.toUpperCase()})</span>
+├──────────────────────────────────────────────────────────────────────────────────┤
+${calc}
+└──────────────────────────────────────────────────────────────────────────────────┘</div>
+        <div class="vs-prompt">
+          <span class="prompt-caret">Track &gt;</span>
+          <button class="vbtn ${S.scope==='starter'?'active':''}" onclick="S.scope='starter';render()">Starter (10 · 20h)</button>
+          <button class="vbtn ${S.scope==='project1'?'active':''}" onclick="S.scope='project1';render()">Project I (30 · 42h)</button>
+          <button class="vbtn ${S.scope==='full'?'active':''}" onclick="S.scope='full';render()">Full Linux (83 · 112h)</button>
+          <button class="vbtn warn" onclick="toggleCurr()">[C] Browse Curriculum</button>
+        </div>
+        <div class="vs-prompt">
+          <span class="prompt-caret">Days &gt;</span>
+          ${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => `<button class="vbtn ${S.studyDays.includes(d)?'active':''}" onclick="toggleDay('${d}')">${d}</button>`).join('')}
+        </div>
+        <div class="vs-prompt">
+          <span class="prompt-caret">Minutes &gt;</span>
+          ${[60,90,120,150,180].map(m => `<button class="vbtn ${S.minutesPerDay===m?'active':''}" onclick="S.minutesPerDay=${m};render()">${m}m</button>`).join('')}
+          <input class="vs-input-sm" type="number" value="${S.minutesPerDay}" onchange="S.minutesPerDay=parseInt(this.value,10)||0;render()" title="Test <60 rejection" />
+          <span class="mu">Review cap:</span>
+          ${[0,45,60].map(c => `<button class="vbtn ${S.reviewCap===c?'active':''}" onclick="S.reviewCap=${c};render()">${c ? c+'m' : 'None'}</button>`).join('')}
+        </div>
+        <div class="vs-footer-row">
+          <div style="display:flex;gap:6px;">
+            <button class="vbtn" onclick="S.step=2;render()">← Back</button>
+            <button class="vbtn" onclick="S.icsExported=true;render()">[i] Export .ics</button>
+          </div>
+          <button class="vbtn primary" ${!okMins ? 'disabled' : ''} onclick="S.step=4;render()">[y] Accept Plan → Step 4: Start-up &amp; Mode →</button>
+        </div>
+      </div>`;
+    }
+
+    // =========================================================================
+    // STEP 4: DAILY START-UP & MODE PLANNER (SCREEN 1 · §4.7.2–4.7.3)
+    // =========================================================================
+    function viewStep4() {
+      const sc = scopeMeta();
+      const blockA = Math.round((S.minutesPerDay / 2) / 5) * 5;
+      const blockB = S.minutesPerDay - blockA;
+      const cfg = {
+        day1:     { f: 'flag-g', lbl: 'DAY 1 · CLEAN START', missed: '0 days (First study day)', due: '0', focus: 'T01 · Files and Directories', rule: `0 due recalls → Starting cleanly with your first unlocked topic.` },
+        normal:   { f: 'flag-g', lbl: 'NORMAL', missed: '0 days', due: '2 due + Cold-Fix ready (T03)', focus: 'Block A Review → T04 · File Permissions', rule: `50/50 split: ${blockA}m Review (Block A) + ${blockB}m New Topic (Block B).` },
+        catchup:  { f: 'flag-y', lbl: 'CATCH-UP', missed: 'Tue, Wed (2 days)', due: '18 · est. 66 min (> Block A)', focus: 'Clear FIFO backlog first; leftover ≥15m → T04', rule: `Review expands past 50%; Block B starts only with leftover time (≥15 min).` },
+        recovery: { f: 'flag-r', lbl: 'RECOVERY', missed: '4 planned days (≥3)', due: '18 · oldest due first', focus: 'Block B LOCKED · Review only + short no-notes lab', rule: `No new topic until due queue is back within Block A capacity.` }
+      }[S.modeScenario];
+
+      return `<div class="vs-term">
+        <div class="vs-term-head">
+          <span class="vs-tab-active">mentor-agent — 4/10 Daily Start-up &amp; Session Planner (Screen 1)</span>
+          <span class="tp">RULEBOOK v3 · SQLITE LOADED</span>
+        </div>
+        <div class="vs-term-body">┌─ <span class="vr b">DevOps Mentor Agent</span> ────────────────────────────────────────────────────────────┐
+│ Welcome back, <span class="ok b">${S.learner}</span>. Missed: <span class="wh b">${cfg.missed}</span>
+│ Covered <span class="vr b">${S.modeScenario==='day1'?'0':'3'}/${sc.topics}</span> · Mastered <span class="ok b">${allTopics().filter(t=>t.status==='mastered').length}</span>
+│ Recalls due today: <span class="fn b">${cfg.due}</span> · Mode: <span class="flag ${cfg.f}">${cfg.lbl}</span>
+│ Today's Focus : <span class="vr b">${cfg.focus}</span>
+│ Planner Rule  : ${cfg.rule}
+│ LLM Provider  : <span class="ok">${S.aiProvider}/${S.aiModel} (ready)</span> · Lab: ${S.labOS} (${S.labMethod.toUpperCase()})${S.labMethod==='docker'?'\n│ <span class="fn">Docker Note   :</span> Easy CLI mode — LVM/fstab/boot (T09) requires a Full VM.':''}
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ <span class="vr">[1]</span> Start Session   <span class="vr">[2]</span> Edit Plan   <span class="vr">[c]</span> View Curriculum   <span class="vr">[q]</span> Quit               │
+└──────────────────────────────────────────────────────────────────────────────────┘</div>
+        <div class="vs-prompt">
+          <span class="prompt-caret">Planner Scenario &gt;</span>
+          <button class="vbtn ${S.modeScenario==='day1'?'active':''}" onclick="S.modeScenario='day1';render()">Day 1 (Clean Start)</button>
+          <button class="vbtn ${S.modeScenario==='normal'?'active':''}" onclick="S.modeScenario='normal';render()">Normal</button>
+          <button class="vbtn ${S.modeScenario==='catchup'?'active':''}" onclick="S.modeScenario='catchup';render()">Catch-up</button>
+          <button class="vbtn ${S.modeScenario==='recovery'?'active':''}" onclick="S.modeScenario='recovery';render()">Recovery (≥3 missed)</button>
+        </div>
+        <div class="vs-footer-row">
+          <div style="display:flex;gap:6px;">
+            <button class="vbtn" onclick="S.step=3;render()">← Study Plan</button>
+            <button class="vbtn warn" onclick="toggleCurr()">[C] Curriculum</button>
+          </div>
+          <button class="vbtn primary" onclick="startSession(S.modeScenario)">[1] Start Session Engine →</button>
+        </div>
+      </div>`;
+    }
+
+    // =========================================================================
+    // STEP 5: BLOCK A — FIFO RECALL QUIZZES (SCREEN 3 · §4.8.2 · §4.10)
+    // =========================================================================
+    function viewStep5() {
+      const entry = S.quizQueue[S.quizIdx];
+      const t = getTopic(entry.id);
+      let res = '';
+      if (S.quizResult) {
+        const r = S.quizResult;
+        if (r.flag === 'GREEN') {
+          res = `\n──────────────────────────────────────────────────────────────────────────────────
+Flag: <span class="flag flag-g">GREEN (correct)</span> · Matched <span class="ok b">${r.matched}/${t.quiz.keys.length}</span> stored key points (QUIZ_GRADE_POINT saved)
+  <span class="ok">✓ Matched:</span> ${r.matchedKeys.join(' · ')}
+<span class="ok">✓ Confirmed.</span> Next recall scheduled: <span class="wh b">+${[1,3,7,14][Math.min(3, entry.stage)]} days</span>.`;
+        } else if (r.flag === 'YELLOW') {
+          res = `\n──────────────────────────────────────────────────────────────────────────────────
+Flag: <span class="flag flag-y">YELLOW (partly correct)</span> · Matched <span class="fn b">${r.matched}/${t.quiz.keys.length}</span> stored key points (QUIZ_GRADE_POINT saved)
+  <span class="ok">✓ Matched:</span> ${r.matchedKeys.join(' · ')}
+  <span class="er">✗ Missed :</span> ${r.missedKeys.join(' · ')}
+
+<span class="vr b">Post-Grade Explanation of Correct Concept (cited ${t.quiz.step}):</span>
+<span class="cmd-block">${t.quiz.explain || t.quiz.keys.join(' · ')}</span><span class="fn">Schedule: Same stage again tomorrow — NOT counted as a miss.</span>`;
+        } else {
+          res = `\n──────────────────────────────────────────────────────────────────────────────────
+<span class="dm">(No pre-answer hints in recall quizzes → graded as submission)</span>
+Flag: <span class="flag flag-r">RED (incorrect / unclear)</span> · Matched <span class="er b">0/${t.quiz.keys.length}</span> stored key points (QUIZ_GRADE_POINT saved)
+  <span class="er">✗ Missed :</span> ${r.missedKeys.join(' · ')}
+
+<span class="vr b">Post-Grade Explanation of Correct Concept (cited ${t.quiz.step}):</span>
+<span class="cmd-block">${t.quiz.explain || t.quiz.keys.join(' · ')}</span>${S.missCount >= 3
+  ? `<span class="er b">3rd Red miss at Stage ${entry.stage} → Topic ${t.id} RESET to New (waiting queue &amp; checklist cleared)!</span>`
+  : `<span class="co">Miss #${S.missCount}/3 at Stage ${entry.stage} → Same stage again tomorrow (3rd miss resets topic to New).</span>`}`;
+        }
+      }
+      const hasMore = S.quizIdx < S.quizQueue.length - 1;
+
+      return `<div class="vs-term">
+        <div class="vs-term-head">
+          <span class="vs-tab-active">mentor-agent — 5/10 Block A: Recall Quiz FIFO (${S.quizIdx + 1}/${S.quizQueue.length}) (Screen 3)</span>
+          <span class="fn">BLOCK A · ACTIVE ${S.activeMins}m</span>
+        </div>
+        <div class="vs-term-body">┌─ <span class="vr b">Quiz Queue ${S.quizIdx + 1}/${S.quizQueue.length} (ORDER BY enqueued_at ASC, queue_id ASC)</span> ────────────────────────┐
+│ Topic : <span class="wh b">${t.id} · ${t.title}</span>  <span class="mu">(due since ${entry.dueAgo} · Stage ${entry.stage}/4)</span>
+│ Rule  : <span class="fn">No pre-answer hints</span> · Stored approved quiz (never improvised)
+│
+│ <span class="wh b">Q: ${t.quiz.q}</span>
+└──────────────────────────────────────────────────────────────────────────────────┘${S.quizResult ? `\nYour answer &gt; <span class="st">${S.quizResult.ans}</span>` : ''}${res}</div>
+        <div class="vs-prompt">
+          <span class="prompt-caret">Answer &gt;</span>
+          <input id="qIn" class="vs-input" placeholder="Type recall answer and press Enter..." onkeydown="if(event.key==='Enter')gradeQuiz(this.value)" />
+          <button class="vbtn primary" onclick="gradeQuiz(document.getElementById('qIn').value)">Submit</button>
+        </div>
+        <div class="vs-prompt">
+          <span class="mu">Test flag:</span>
+          <button class="vbtn" onclick="gradeSample('g')">Sample: GREEN</button>
+          <button class="vbtn warn" onclick="gradeSample('y')">Sample: YELLOW</button>
+          <button class="vbtn danger" onclick="gradeSample('r')">Sample: RED / Stuck</button>
+        </div>
+        <div class="vs-footer-row">
+          <button class="vbtn" onclick="S.step=4;render()">← Start Screen</button>
+          ${S.quizResult
+            ? (hasMore
+                ? `<button class="vbtn primary" onclick="S.quizIdx++;S.quizResult=null;render()">Next FIFO Quiz (${S.quizIdx+2}/${S.quizQueue.length}) →</button>`
+                : `<button class="vbtn primary" onclick="S.step=6;render()">Queue Cleared → Step 6: Cold-Fix Mastery Lab →</button>`)
+            : `<button class="vbtn" onclick="S.step=6;render()">Continue to Step 6 →</button>`}
+        </div>
+      </div>`;
+    }
+
+    function gradeSample(kind) {
+      const t = getTopic(S.quizQueue[S.quizIdx].id);
+      if (kind === 'g') gradeQuiz(t.quiz.keys.join(', '));
+      else if (kind === 'y') gradeQuiz(t.quiz.keys[0]);
+      else gradeQuiz('I am stuck, give me a hint');
+    }
+
+    function gradeQuiz(ans) {
+      const t = getTopic(S.quizQueue[S.quizIdx].id);
+      const low = (ans || '').toLowerCase();
+      S.activeMins += 4;
+      const matchedKeys = [];
+      const missedKeys = [];
+      const isStuck = low.includes('stuck') || low.includes('hint') || !low.trim();
+      t.quiz.keys.forEach(k => {
+        if (isStuck) { missedKeys.push(k); return; }
+        const toks = k.toLowerCase().replace(/[^a-z0-9/\s-]/g, '').split(/\s+/).filter(w => w.length > 2 || w === '/' || w === '2>');
+        const hits = toks.filter(w => low.includes(w)).length;
+        if (hits >= Math.max(1, Math.ceil(toks.length * 0.4))) matchedKeys.push(k);
+        else missedKeys.push(k);
+      });
+      const matched = matchedKeys.length;
+      let flag = 'RED';
+      if (isStuck || matched === 0) { flag = 'RED'; S.missCount++; }
+      else if (matched >= t.quiz.keys.length) flag = 'GREEN';
+      else flag = 'YELLOW';
+      S.quizResult = { ans: ans || '(empty)', matched, matchedKeys, missedKeys, flag };
+      render();
+    }
+
+    // =========================================================================
+    // STEP 6: BLOCK A — INTERLEAVING & COLD-FIX MASTERY LAB (SCREEN 8 · §4.8.3)
+    // =========================================================================
+    function viewStep6() {
+      let res = '';
+      if (S.coldFixState === 'fail') {
+        res = `\n──────────────────────────────────────────────────────────────────────────────────
+Status: <span class="flag flag-r">Cold-Fix FAILED (unassisted rule)</span>  <span class="dm">(secrets redacted before LLM)</span>
+<span class="vr b">Deep Root-Cause Explanation &amp; Remediation:</span>
+  <code>appuser</code> was missing supplementary group <code>devops</code>. Run:
+  <span class="tp">sudo groupadd -f devops &amp;&amp; sudo usermod -aG devops appuser</span>
+<span class="ct b">Teach-Back (after_cold_fix_fail):</span> ${S.coldFixTbDone
+  ? '<span class="ok">✓ Teach-back recorded.</span>'
+  : 'Explain why <code>-aG</code> is required instead of <code>-G</code>.'}
+<span class="fn">Next:</span> Topic <span class="wh b">T03</span> stays <span class="tp">Covered</span>; Cold-Fix rescheduled for <span class="wh b">next session's Review block</span>.`;
+      } else if (S.coldFixState === 'pass') {
+        res = `\n──────────────────────────────────────────────────────────────────────────────────
+Evidence: <span class="tp">uid=1002(appuser) ... groups=1002(appuser),1003(devops)</span> → <span class="flag flag-g">OK</span>
+<code>set_mastered()</code> verified: recall stages 1–4 passed + unassisted Cold-Fix (Level 0).
+<span class="ok b">✓ Topic T03 · Users, Groups &amp; Sudo Privileges marked MASTERED!</span>`;
+      }
+
+      return `<div class="vs-term">
+        <div class="vs-term-head">
+          <span class="vs-tab-active">mentor-agent — 6/10 Block A: Interleaving &amp; Cold-Fix Mastery Lab (Screen 8)</span>
+          <span class="er b">NO HINT · ACTIVE ${S.activeMins}m</span>
+        </div>
+        <div class="vs-term-body">┌─ <span class="er b">Mastery Lab (Cold-Fix) · T03 · Users, Groups &amp; Sudo · NO HINT</span> ────────────────┐
+│ Interleaving (stage 0) checked ✓  ·  Topic T03 has <span class="ok">recall stages 1–4 passed</span>      │
+│ Task: Ensure <code>appuser</code> belongs to supplementary group <code>devops</code>, then paste          │
+│       the output of <code>id appuser</code>. <span class="fn">Hints, help and notes are OFF.</span>                 │
+└──────────────────────────────────────────────────────────────────────────────────┘${res}</div>
+        ${S.coldFixState === 'fail' && !S.coldFixTbDone ? `
+        <div class="vs-prompt">
+          <span class="prompt-caret">Teach-back &gt;</span>
+          <input id="cfTb" class="vs-input" placeholder="Explain why it failed and how the fix works..." onkeydown="if(event.key==='Enter'){S.coldFixTbDone=true;S.activeMins+=4;render()}" />
+          <button class="vbtn primary" onclick="S.coldFixTbDone=true;S.activeMins+=4;render()">Submit Teach-Back</button>
+        </div>` : `
+        <div class="vs-prompt">
+          <span class="prompt-caret">Paste Output &gt;</span>
+          <button class="vbtn danger" onclick="S.coldFixState='fail';S.activeMins+=12;render()">[1] Paste Error / Stuck (Immediate Fail + Deep Explain)</button>
+          <button class="vbtn primary" onclick="S.coldFixState='pass';getTopic('T03').status='mastered';S.activeMins+=12;render()">[2] Paste Valid Output (Mark MASTERED)</button>
+        </div>`}
+        <div class="vs-footer-row">
+          <button class="vbtn" onclick="S.step=5;render()">← Back to FIFO Quiz</button>
+          <button class="vbtn primary" onclick="S.step=7;render()">Next → Step 7: Block B Transition Gate →</button>
+        </div>
+      </div>`;
+    }
+
+    // =========================================================================
+    // STEP 7: BLOCK B TRANSITION GATE (FIG 4.8 · FR-5 · FR-17 · NFR-1)
+    // =========================================================================
+    function viewStep7() {
+      const t = getTopic(S.activeTopicId);
+      const isRec = S.modeScenario === 'recovery';
+      const left = Math.max(0, S.minutesPerDay - S.activeMins);
+      const missing = t.prereqs.filter(id => {
+        const p = getTopic(id);
+        return p.status !== 'covered' && p.status !== 'mastered';
+      });
+      const open = !isRec && left >= 15 && missing.length === 0;
+
+      return `<div class="vs-term">
+        <div class="vs-term-head">
+          <span class="vs-tab-active">mentor-agent — 7/10 Block A → Block B Guard Gate (NFR-1)</span>
+          <span class="${open ? 'ok' : 'er'} b">${open ? 'UNLOCKED' : 'BLOCKED'}</span>
+        </div>
+        <div class="vs-term-body">┌─ <span class="vr b">Deterministic State-Tool Guards Before Block B</span> ─────────────────────────────────┐
+│ [1] start_new_item(): mode != RECOVERY &amp; queue ≤ cap .. ${isRec ? '<span class="flag flag-r">REFUSED (RECOVERY)</span>' : '<span class="flag flag-g">PASS</span>'}
+│ [2] Leftover time check (≥ 15 min required) ........... ${left >= 15 ? `<span class="flag flag-g">PASS (${left}m left)</span>` : `<span class="flag flag-y">SHORT (${left}m → 1 review lab)</span>`}
+│ [3] open_item(${t.id}): all prerequisites Covered ........ ${missing.length === 0 ? '<span class="flag flag-g">PASS</span>' : `<span class="flag flag-r">LOCKED (needs ${missing.join(', ')})</span>`}
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ Result: ${open
+  ? `<span class="ok b">OPEN → Entering Block B: ${t.id} · ${t.title}</span>`
+  : `<span class="er b">BLOCK B CLOSED (refusal logged to RULE_VIOLATION) → Proceed to Gate 2</span>`}
+└──────────────────────────────────────────────────────────────────────────────────┘</div>
+        <div class="vs-footer-row">
+          <button class="vbtn" onclick="S.step=6;render()">← Back to Cold-Fix</button>
+          ${open
+            ? `<button class="vbtn primary" onclick="S.step=8;render()">Enter Block B → Step 8: Checklist Lesson &amp; Lab →</button>`
+            : `<button class="vbtn warn" onclick="S.step=10;render()">Close Session → Step 10: Gate 2 →</button>`}
+        </div>
+      </div>`;
+    }
+
+    // =========================================================================
+    // STEP 8: BLOCK B — LESSON EXPLANATION → HANDS-ON PRACTICE → ERROR HELP
+    // =========================================================================
+    function currentStepData(t, idx) {
+      if (t.steps && t.steps[idx]) return t.steps[idx];
+      return {
+        internals: `Kernel & OS mechanics behind "${t.points[idx]}": understand the underlying syscalls, state files, and system boundaries — not just memorized flags.`,
+        engineering: `Why engineers use this in production: verify state deterministically, avoid destructive shortcuts, and read exact kernel/service feedback.`,
+        example: `$ ${t.labCmd}`,
+        practice: `Verify "${t.points[idx]}" hands-on in your SSH terminal now.`,
+        cmd: t.labCmd,
+        out: `(executed cleanly on ${S.labOS})`
+      };
+    }
+
+    function viewStep8() {
+      const t = getTopic(S.activeTopicId);
+      const pts = t.points;
+      const doneAll = S.checkIdx >= pts.length;
+      const host = S.labOS.includes('Rocky') ? 'rocky9' : 'ubuntu24';
+      const stepData = doneAll ? null : currentStepData(t, S.checkIdx);
+
+      const list = pts.map((p, i) => {
+        if (i < S.checkIdx) return `  <span class="ok">[x]</span> ${i + 1}. ${p}`;
+        if (i === S.checkIdx) {
+          const ph = S.subPhase === 'lesson' ? 'Lesson Explanation' : 'Hands-On Practice';
+          return `  <span class="fn">[&gt;]</span> <span class="wh b">${i + 1}. ${p}</span> <span class="flag flag-b">${ph}</span>`;
+        }
+        return `  <span class="dm">[ ]</span> ${i + 1}. ${p}`;
+      }).join('\n');
+
+      let helpTxt = '';
+      if (S.helpLvl > 0) {
+        const raw = `root@192.168.56.10 Failed to start httpd.service (password=DemoPass99)`;
+        const lvls = {
+          1: `<span class="flag flag-b">Level 1 · Meaning</span>\nsystemd does not know a unit named httpd.service on this machine.`,
+          2: `<span class="flag flag-y">Level 2 · Where to Look</span>\nCheck package &amp; units: <span class="vr">${S.labOS.includes('Rocky') ? 'rpm -q httpd' : 'dpkg -l apache2'}</span>`,
+          3: `<span class="flag flag-r">Level 3 · Step-by-Step (Marks Assisted)</span>\n1. ${S.labOS.includes('Rocky') ? 'sudo dnf install -y httpd' : 'sudo apt install -y apache2'}\n2. sudo systemctl enable --now ${S.labOS.includes('Rocky') ? 'httpd' : 'apache2'}\n<span class="fn">Topic marked assisted=true → Teach-back required after Gate 1.</span>`
+        };
+        helpTxt = `\n──────────────────────────────────────────\n<span class="mu">Error Help (redacted before LLM):</span>\n<span class="dm">${redact(raw)}</span>\n${lvls[S.helpLvl]}`;
+      }
+
+      let mainContent = '';
+      if (doneAll) {
+        mainContent = `<span class="ok b">✓ All ${pts.length}/${pts.length} engineering concepts taught &amp; verified hands-on!</span>\n\nNext step → <span class="wh b">Gate 1 (Evidence Verification)</span>:\nRun the developer-defined evidence command in your SSH terminal and paste command + output:\n<span class="cmd-block">$ ${t.evCmd}</span>`;
+      } else if (S.subPhase === 'lesson') {
+        mainContent = `<span class="kw b">PART A · ENGINEERING LESSON (Point ${S.checkIdx + 1}/${pts.length})</span>
+
+<span class="ct b">1. HOW LINUX WORKS (Under the Hood):</span>
+${stepData.internals}
+
+<span class="fn b">2. HOW ENGINEERS USE THIS TOOL (Production &amp; Pitfalls):</span>
+${stepData.engineering}
+
+<span class="mu">3. CONCRETE EXAMPLE:</span><span class="cmd-block">${stepData.example}</span><span class="tp">Ready to verify this kernel/OS behaviour yourself? Click [1] Start Hands-On Practice →</span>`;
+      } else {
+        mainContent = `<span class="tp b">PART B · HANDS-ON ENGINEERING PRACTICE (Point ${S.checkIdx + 1}/${pts.length})</span>\n${stepData.practice}\n<span class="cmd-block">$ ${stepData.cmd}</span><span class="mu">Run in your SSH terminal (left) and inspect the real OS output. Stuck? Click [?] Error Help (L1–3).</span>`;
+      }
+
+      return `<div class="vs-split">
+        <div class="vs-term">
+          <div class="vs-term-head">
+            <span class="vs-tab-active">VM Terminal (Own SSH · ${S.labMethod.toUpperCase()})</span>
+            <span class="ok">${S.learner}@${host}</span>
+          </div>
+          <div class="vs-term-body">${S.vmLog.join('\n')}\n<span class="ok">[${S.learner}@${host} ~]$</span> <span class="vr">█</span></div>
+          <div class="vs-prompt">
+            <span class="prompt-caret">SSH $</span>
+            <button class="vbtn ${!doneAll && S.subPhase==='practice' ? 'primary' : ''}" onclick="runLabCmd()">Run Practice Command</button>
+            <button class="vbtn danger" onclick="simErr()">Trigger Error</button>
+          </div>
+        </div>
+
+        <div class="vs-term">
+          <div class="vs-term-head">
+            <span class="vs-tab-active">8/10 Block B · ${t.id} (${doneAll ? 'Ready for Gate 1' : (S.subPhase === 'lesson' ? 'Lesson Explanation' : 'Hands-On Practice')})</span>
+            <span class="ct">ACTIVE ${S.activeMins}m / ${S.minutesPerDay}m</span>
+          </div>
+          <div class="vs-term-body">┌─ <span class="vr b">${t.id} · ${t.title}</span>  <span class="dm">(Day 1 / Block B · 1 point at a time)</span>
+│ Checklist (USER_CHECKLIST_STATUS):
+${list}
+├──────────────────────────────────────────
+${mainContent}${helpTxt}</div>
+          <div class="vs-prompt">
+            <span class="prompt-caret">Agent &gt;</span>
+            ${doneAll
+              ? `<button class="vbtn primary" onclick="S.step=9;render()">Proceed to Gate 1: Paste Evidence →</button>`
+              : (S.subPhase === 'lesson'
+                  ? `<button class="vbtn primary" onclick="S.subPhase='practice';S.activeMins+=4;render()">[1] Start Hands-On Practice →</button>`
+                  : `<button class="vbtn" onclick="S.subPhase='lesson';render()">← Re-read Lesson</button>
+                     <button class="vbtn primary" onclick="S.checkIdx++;S.subPhase='lesson';S.helpLvl=0;S.activeMins+=6;render()">[n] Mark Point ${S.checkIdx+1} Done → ${S.checkIdx+1 < pts.length ? 'Next Lesson' : 'Ready for Gate 1'}</button>
+                     <button class="vbtn warn" onclick="moreHelp()">[?] Error Help (L${S.helpLvl}/3)</button>`)}
+          </div>
+        </div>
+      </div>
+      <div class="vs-footer-row">
+        <button class="vbtn" onclick="S.step=4;render()">← Start Screen</button>
+        <button class="vbtn primary" onclick="S.checkIdx=${pts.length};S.step=9;render()">Next → Step 9: Gate 1 Evidence Check →</button>
+      </div>`;
+    }
+
+    function runLabCmd() {
+      const t = getTopic(S.activeTopicId);
+      const host = S.labOS.includes('Rocky') ? 'rocky9' : 'ubuntu24';
+      const sd = currentStepData(t, Math.min(S.checkIdx, t.points.length - 1));
+      S.vmLog.push(`[${S.learner}@${host} ~]$ ${sd.cmd}`);
+      S.vmLog.push(`<span class="mu">${sd.out}</span>`);
+      S.activeMins += 4;
+      render();
+    }
+
+    function simErr() {
+      const host = S.labOS.includes('Rocky') ? 'rocky9' : 'ubuntu24';
+      S.vmLog.push(`[${S.learner}@${host} ~]$ sudo systemctl start httpd`);
+      S.vmLog.push(`<span class="er">Failed to start httpd.service: Unit httpd.service not found.</span>`);
+      moreHelp();
+    }
+
+    function moreHelp() {
+      S.helpLvl = Math.min(3, S.helpLvl + 1);
+      if (S.helpLvl === 3) S.assisted = true;
+      S.activeMins += 3;
+      render();
+    }
+
+    // =========================================================================
+    // STEP 9: GATE 1 — LAB EVIDENCE & TEACH-BACK (SCREEN 4 · FIG 4.10)
+    // =========================================================================
+    function viewStep9() {
+      const t = getTopic(S.activeTopicId);
+      const host = S.labOS.includes('Rocky') ? 'rocky9' : 'ubuntu24';
+      let verdict = `<span class="mu">Run evidence command in SSH terminal and paste command + output:</span>\n  <span class="vr">${t.evCmd}</span>`;
+
+      if (S.evState === 'fail') {
+        verdict = `Pasted (redacted):\n<span class="dm">${redact(S.evPaste)}</span>
+──────────────────────────────────────────
+Verdict: <span class="flag flag-r">NOT ACCEPTED (rules)</span>
+<span class="fn">Hint:</span> Output did not match developer-defined regex pattern.
+<span class="ct b">Teach-Back (after_failure):</span> ${S.tbDone ? '<span class="ok">✓ Saved — fix in SSH &amp; re-paste!</span>' : 'Explain what went wrong before retrying.'}`;
+      } else if (S.evState === 'pass') {
+        const needHelpTb = S.assisted && !S.tbDone;
+        verdict = `Pasted (redacted):\n<span class="dm">${redact(S.evPaste)}</span>
+──────────────────────────────────────────
+Verdict: <span class="flag flag-g">ACCEPTED (judged_by: rules)</span>
+${needHelpTb
+  ? `<span class="ct b">Teach-Back (after_help):</span> Level 3 help was used. Explain how the fix worked.`
+  : `<span class="ok b">✓ Gate 1 Passed!</span>\n  • <span class="wh b">${t.id}</span> marked <span class="tp b">Covered</span> (not yet Mastered)\n  • Recall Stage 1 scheduled at <span class="wh b">+1 day</span>`}`;
+      }
+
+      const canMarkCovered = S.evState === 'pass' && (!S.assisted || S.tbDone);
+      if (canMarkCovered) t.status = 'covered';
+
+      // Find next unlocked topic after current topic is Covered
+      const nextUnlocked = allTopics().find(x =>
+        x.status === 'new' &&
+        x.prereqs.every(pid => {
+          const p = getTopic(pid);
+          return p && (p.status === 'covered' || p.status === 'mastered');
+        })
+      );
+
+      if (canMarkCovered) {
+        const rem = Math.max(0, S.minutesPerDay - S.activeMins);
+        const timeNote = S.activeMins < 60
+          ? `<span class="fn">Active time: ${S.activeMins}m / ${S.minutesPerDay}m (&lt; 60m min not met yet → continue next topic!)</span>`
+          : `<span class="ok">Active time: ${S.activeMins}m / ${S.minutesPerDay}m (≥ 60m min met · ${rem}m remaining)</span>`;
+        verdict += `\n\n<span class="vr b">What Next? (Session Loop Check):</span>\n  • ${timeNote}` +
+          (nextUnlocked ? `\n  • Next unlocked topic: <span class="wh b">${nextUnlocked.id} · ${nextUnlocked.title}</span>` : '');
+      }
+
+      return `<div class="vs-split">
+        <div class="vs-term">
+          <div class="vs-term-head">
+            <span class="vs-tab-active">VM Terminal (SSH Evidence Output)</span>
+            <span class="ok">${S.learner}@${host}</span>
+          </div>
+          <div class="vs-term-body"><span class="ok">[${S.learner}@${host} ~]$</span> ${t.evCmd}
+${S.evState === 'pass' ? t.evPass : (S.evState === 'fail' ? `<span class="er">${t.evFail}</span>` : '<span class="mu">(run &amp; copy output)</span>')}
+<span class="ok">[${S.learner}@${host} ~]$</span> <span class="vr">█</span></div>
+        </div>
+
+        <div class="vs-term">
+          <div class="vs-term-head">
+            <span class="vs-tab-active">9/10 Gate 1: Evidence Checker (Screen 4)</span>
+            <span class="${S.evState==='pass'?'ok':(S.evState==='fail'?'er':'vr')}">REGEX FIRST</span>
+          </div>
+          <div class="vs-term-body">${verdict}</div>
+          <div class="vs-prompt">
+            <span class="prompt-caret">Paste &gt;</span>
+            <input id="evIn" class="vs-input" placeholder="Paste VM evidence output..." onkeydown="if(event.key==='Enter')evalEv(this.value)" />
+            <button class="vbtn primary" onclick="evalEv(document.getElementById('evIn').value)">Verify</button>
+          </div>
+          <div class="vs-prompt">
+            <span class="mu">Sample paste:</span>
+            <button class="vbtn danger" onclick="evalEvSample('fail')">Wrong Output</button>
+            <button class="vbtn primary" onclick="evalEvSample('pass')">Valid Output</button>
+          </div>
+          ${(S.evState === 'fail' || (S.evState === 'pass' && S.assisted)) && !S.tbDone ? `
+          <div class="vs-prompt">
+            <span class="prompt-caret">Teach-back &gt;</span>
+            <input id="tbIn" class="vs-input" placeholder="Explain root cause / fix..." onkeydown="if(event.key==='Enter'){S.tbDone=true;S.activeMins+=4;render()}" />
+            <button class="vbtn primary" onclick="S.tbDone=true;S.activeMins+=4;render()">Submit</button>
+          </div>` : ''}
+        </div>
+      </div>
+      <div class="vs-footer-row">
+        <button class="vbtn" onclick="S.step=8;render()">← Back to Lab</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${canMarkCovered && nextUnlocked ? `<button class="vbtn primary" onclick="continueNextTopic('${nextUnlocked.id}')">Continue Session → Next Topic (${nextUnlocked.id}: ${nextUnlocked.title}) →</button>` : ''}
+          <button class="vbtn ${canMarkCovered && nextUnlocked ? '' : 'primary'}" onclick="S.step=10;render()">Go to Step 10: Gate 2 (Close / Partial) →</button>
+        </div>
+      </div>`;
+    }
+
+    function continueNextTopic(nextId) {
+      const host = S.labOS.includes('Rocky') ? 'rocky9' : 'ubuntu24';
+      S.activeTopicId = nextId;
+      S.checkIdx = 0;
+      S.subPhase = 'lesson';
+      S.helpLvl = 0;
+      S.assisted = false;
+      S.evState = null;
+      S.evPaste = '';
+      S.tbDone = false;
+      S.vmLog.push(`<span class="dm"># --- Starting ${nextId}: ${getTopic(nextId).title} ---</span>`);
+      S.step = 8;
+      render();
+    }
+
+    function evalEvSample(kind) {
+      const t = getTopic(S.activeTopicId);
+      evalEv(kind === 'pass' ? t.evPass : t.evFail);
+    }
+
+    function evalEv(txt) {
+      const t = getTopic(S.activeTopicId);
+      S.evPaste = txt || '';
+      S.tbDone = false;
+      S.activeMins += 10;
+      if (t.evRegex.test(S.evPaste)) {
+        S.evState = 'pass';
+        if (!S.assisted) t.status = 'covered';
+      } else {
+        S.evState = 'fail';
+      }
+      render();
+    }
+
+    // =========================================================================
+    // STEP 10: GATE 2 — END SESSION, PARTIAL RESUME & PROGRESS (SCREEN 7)
+    // =========================================================================
+    function viewStep10() {
+      const t = getTopic(S.activeTopicId);
+      const sc = scopeMeta();
+      const cov = allTopics().filter(x => x.status === 'covered' || x.status === 'mastered').length;
+      const mas = allTopics().filter(x => x.status === 'mastered').length;
+      const nxt = allTopics().find(x => x.status === 'new') || t;
+
+      let body = '';
+      if (S.endView === 'complete') {
+        body = `┌─ <span class="ok b">Gate 2: Session Completed (FR-14)</span> ──────────────────────────────────────────────┐
+│ Active minutes : <span class="ok b">${Math.max(60, S.activeMins)} min</span> (≥ 60m minimum met ✓ · counts as completed study day)
+│ Topic studied  : <span class="wh b">${t.id} · ${t.title}</span> → <span class="tp b">${t.status.toUpperCase()}</span>
+│ Next recall    : Stage 1 at <span class="wh b">+1 day</span> → Tomorrow (Day 2) Block A starts with ${t.id} quiz!
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ <span class="ok">✓</span> Append-only EVENT_LOG rows committed (atomic transaction)
+│ <span class="ok">✓</span> Local SQLite DB backup copied
+│ <span class="ok">✓</span> Completion forecast recalculated from actual progress
+└──────────────────────────────────────────────────────────────────────────────────┘`;
+      } else if (S.endView === 'partial') {
+        body = `┌─ <span class="fn b">Gate 2: Partial Session Saved</span> ──────────────────────────────────────────────────┐
+│ Active minutes : <span class="fn b">${S.activeMins > 0 && S.activeMins < 60 ? S.activeMins : 42} min</span> (&lt; 60m minimum — does not count as completed study day)
+│ Session status : <span class="flag flag-y">PARTIAL</span> · Exact resume point saved in SQLite
+│ Resume point   : Block B · ${t.id} · Checklist Step ${Math.min(S.checkIdx + 1, t.points.length)}/${t.points.length}
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ Continue now to reach 60m, or exit safely (also used if LLM provider is down).   │
+└──────────────────────────────────────────────────────────────────────────────────┘`;
+      } else {
+        body = `┌─ <span class="vr b">Progress &amp; Export Records (Screen 7 · FR-15)</span> ───────────────────────────────────┐
+│ Curriculum     : <span class="wh b">${sc.name}</span>
+│ Progress       : Covered <span class="vr b">${cov}/${sc.topics}</span> · Mastered <span class="ok b">${mas}</span>
+│ Last Quiz Flags: <span class="flag flag-g">GREEN</span>  <span class="flag flag-y">YELLOW</span>  <span class="flag flag-g">GREEN</span>
+│ Next Unlocked  : <span class="wh b">${nxt.id} · ${nxt.title}</span>
+│ Lab &amp; AI       : ${S.labOS} (${S.labMethod.toUpperCase()}) · ${S.aiProvider}/${S.aiModel}
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ ${S.exported ? `<span class="ok">✓ Exported JSONL audit report → mentor_${S.learner}_records.jsonl</span>` : 'Press [e] Export JSONL to generate progress &amp; grade records for instructor review.'}
+└──────────────────────────────────────────────────────────────────────────────────┘`;
+      }
+
+      return `<div class="vs-term">
+        <div class="vs-term-head">
+          <span class="vs-tab-active">mentor-agent — 10/10 Gate 2: End Session &amp; Progress (Screen 7)</span>
+          <span class="ok">SESSION CLOSE</span>
+        </div>
+        <div class="vs-term-body">${body}</div>
+        <div class="vs-prompt">
+          <span class="prompt-caret">View &gt;</span>
+          <button class="vbtn ${S.endView==='complete'?'active':''}" onclick="S.endView='complete';render()">[1] Completed (≥60m)</button>
+          <button class="vbtn ${S.endView==='partial'?'active':''}" onclick="S.endView='partial';render()">[2] Partial (&lt;60m Resume)</button>
+          <button class="vbtn ${S.endView==='progress'?'active':''}" onclick="S.endView='progress';render()">[3] Progress (Screen 7)</button>
+          <button class="vbtn warn" onclick="S.endView='progress';S.exported=true;render()">[e] Export JSONL</button>
+        </div>
+        <div class="vs-footer-row">
+          <button class="vbtn" onclick="toggleCurr()">[C] Updated Curriculum</button>
+          <div style="display:flex;gap:6px;">
+            <button class="vbtn" onclick="S.step=4;render()">Next Study Day →</button>
+            <button class="vbtn primary" onclick="resetAll()">↺ Restart Flow</button>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    // =========================================================================
+    // HELPERS & RENDER LOOP
+    // =========================================================================
+    function toggleDay(d) {
+      if (S.studyDays.includes(d)) {
+        if (S.studyDays.length > 1) S.studyDays = S.studyDays.filter(x => x !== d);
+      } else {
+        const order = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+        S.studyDays = order.filter(x => x === d || S.studyDays.includes(x));
+      }
+      render();
+    }
+
+    function toggleCurr() {
+      S.showCurr = !S.showCurr;
+      render();
+    }
+
+    function resetAll() {
+      allTopics().forEach(t => { t.status = 'new'; t.recalls = 0; });
+      S = initState();
+      render();
+    }
+
+    function renderRail() {
+      document.getElementById('rail').innerHTML = FLOW.map((f, i) => {
+        const cls = f.n === S.step ? 'active' : (f.n < S.step ? 'done' : '');
+        return `<button class="rail-btn ${cls}" onclick="jumpTo(${f.n})">${f.lbl}</button>` +
+               (i < FLOW.length - 1 ? '<span class="rail-sep">→</span>' : '');
+      }).join('');
+    }
+
+    function renderStatusBar() {
+      const sb = document.getElementById('statusBar');
+      sb.className = 'vs-statusbar' +
+        (S.modeScenario === 'catchup' ? ' mode-catchup' : (S.modeScenario === 'recovery' ? ' mode-recovery' : ''));
+      sb.innerHTML = `
+        <div class="sb-group">
+          <span><b>DEVOPS-MENTOR</b></span>
+          <span>Step ${S.step}/10</span>
+          <span>Mode: ${S.modeScenario.toUpperCase()}</span>
+          <span>Active: ${S.activeMins}m / ${S.minutesPerDay}m</span>
+        </div>
+        <div class="sb-group">
+          <span>LLM: ${S.aiProvider}/${S.aiModel}</span>
+          <span>Lab: ${S.labOS} (${S.labMethod.toUpperCase()})</span>
+          <span>SQLite: 27 tables · FK ON</span>
+        </div>`;
+    }
+
+    function render() {
+      renderRail();
+      renderStatusBar();
+      const app = document.getElementById('app');
+      if (S.showCurr) {
+        app.innerHTML = viewCurriculum();
+        return;
+      }
+      const views = {
+        1: viewStep1, 2: viewStep2, 3: viewStep3, 4: viewStep4, 5: viewStep5,
+        6: viewStep6, 7: viewStep7, 8: viewStep8, 9: viewStep9, 10: viewStep10
+      };
+      app.innerHTML = (views[S.step] || viewStep1)();
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('btnTheme').textContent = theme === 'dark' ? '[T] Dark' : '[T] Light';
+      try { localStorage.setItem('devops_mentor_theme', theme); } catch (_) {}
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    }
+
+    document.getElementById('btnCurr').addEventListener('click', toggleCurr);
+    document.getElementById('btnTheme').addEventListener('click', toggleTheme);
+    document.getElementById('btnReset').addEventListener('click', resetAll);
+
+    document.addEventListener('keydown', e => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'Escape' && S.showCurr) toggleCurr();
+      else if (e.key.toLowerCase() === 'c') toggleCurr();
+      else if (e.key.toLowerCase() === 't') toggleTheme();
+    });
+
+    try {
+      const saved = localStorage.getItem('devops_mentor_theme');
+      if (saved === 'light' || saved === 'dark') applyTheme(saved);
+    } catch (_) {}
+
+    render();
+  </script>
+</body>
+</html>
